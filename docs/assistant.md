@@ -40,7 +40,10 @@ navegador ──POST /assistant/chat──▶ AssistantController (SSE)
 
 - A chave (`ANTHROPIC_API_KEY`) vive SÓ no servidor. Sem ela, os endpoints
   respondem **503 amigável** — o restante do sistema não depende da Fia.
-- Modelo configurável via `ASSISTANT_MODEL` (default `claude-sonnet-4-20250514`).
+- Modelo configurável via `ASSISTANT_MODEL` (default `claude-opus-5-6`) e esforço
+  de raciocínio via `ASSISTANT_EFFORT` (default `medium`) — ver ADR-014.
+- Recusa do modelo ou resposta cortada pelo limite de tokens viram mensagem
+  amigável, nunca texto incompleto sem aviso.
 - O front consome SSE (`data: {"type":"text"|"tool"|"done"|"error",...}`) e
   mostra "consultando…" enquanto uma tool roda. Histórico apenas em memória da
   sessão.

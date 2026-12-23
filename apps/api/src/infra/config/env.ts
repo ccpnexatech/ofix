@@ -13,7 +13,9 @@ const envSchema = z.object({
   // 'anthropic' (spec 010 path; needs the key or endpoints answer 503).
   ASSISTANT_MODE: z.enum(['local', 'anthropic']).default('local'),
   ANTHROPIC_API_KEY: z.string().min(20).optional(),
-  ASSISTANT_MODEL: z.string().default('claude-sonnet-4-20250514'),
+  ASSISTANT_MODEL: z.string().default('claude-opus-5-6'),
+  // How much the model thinks before answering (ADR-014).
+  ASSISTANT_EFFORT: z.enum(['low', 'medium', 'high']).default('medium'),
   // Escape hatch for integration tests that hammer endpoints; never set in prod.
   THROTTLE_DISABLED: z
     .enum(['true', 'false'])

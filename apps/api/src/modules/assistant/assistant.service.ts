@@ -30,6 +30,11 @@ const RATE_WINDOW_MS = 60_000;
 const INSIGHTS_CACHE_MS = 15 * 60_000;
 /** Hard ceiling for tool-use loops in one turn. */
 const MAX_TOOL_ROUNDS = 5;
+/** Stop reasons that leave the answer incomplete, with what the user reads (ADR-014). */
+const INTERRUPTED: Partial<Record<string, string>> = {
+  refusal: 'A Fia não pode responder a essa pergunta. Tente perguntar de outro jeito.',
+  max_tokens: 'A resposta ficou longa demais e foi cortada. Tente uma pergunta mais específica.',
+};
 
 interface CachedInsights {
   at: number;
@@ -117,6 +122,13 @@ export class AssistantService {
           },
         );
 
+        const interruption = INTERRUPTED[final.stop_reason ?? ''];
+        if (interruption !== undefined) {
+          this.logger.warn(`assistant answer interrupted: ${String(final.stop_reason)}`);
+          write({ type: 'error', message: interruption });
+          return;
+        }
+
         const toolUses = final.content.filter(
           (block): block is Anthropic.ToolUseBlock => block.type === 'tool_use',
         );
@@ -188,8 +200,11 @@ export class AssistantService {
       const response = await this.model.complete({
         system: 'Você é uma analista de operações de assistência técnica. Responda apenas JSON.',
         messages: [{ role: 'user', content: prompt }],
-        maxTokens: 700,
       });
+      if (response.stop_reason === 'refusal') {
+        this.logger.warn('insights refused by the model');
+        break;
+      }
       const text = response.content
         .filter((block): block is Anthropic.TextBlock => block.type === 'text')
         .map((block) => block.text)

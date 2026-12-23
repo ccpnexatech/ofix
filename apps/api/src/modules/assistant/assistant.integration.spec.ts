@@ -18,7 +18,8 @@ import type { ModelCallParams, ModelStreamHandlers } from './model-client';
 // Scripted fake of the Anthropic client (DoD: model calls mocked in tests).
 type Turn =
   | { kind: 'text'; text: string }
-  | { kind: 'tool'; name: string; input: Record<string, unknown> };
+  | { kind: 'tool'; name: string; input: Record<string, unknown> }
+  | { kind: 'stop'; reason: 'refusal' | 'max_tokens' };
 
 class FakeModel implements Pick<AssistantModelClient, 'available' | 'stream' | 'complete'> {
   script: Turn[] = [];
@@ -48,6 +49,12 @@ class FakeModel implements Pick<AssistantModelClient, 'available' | 'stream' | '
       return Promise.resolve({
         stop_reason: 'tool_use',
         content: [{ type: 'tool_use', id: 'tu_1', name: turn.name, input: turn.input }],
+      } as unknown as Anthropic.Message);
+    }
+    if (turn.kind === 'stop') {
+      return Promise.resolve({
+        stop_reason: turn.reason,
+        content: [],
       } as unknown as Anthropic.Message);
     }
     for (const chunk of turn.text.match(/.{1,8}/g) ?? []) {
@@ -125,6 +132,16 @@ describe('Fia assistant (integration, mocked model)', () => {
 
     // The tool really hit the database: the result carries the real code.
     expect(fake.toolResults.at(-1)).toContain(orderCode);
+  });
+
+  it.each(['refusal', 'max_tokens'] as const)('tells the user when the model stops with %s', async (reason) => {
+    fake.script = [{ kind: 'stop', reason }];
+
+    const response = await asUser(app, admin).post('/assistant/chat', {
+      messages: [{ role: 'user', content: 'oi' }],
+    });
+
+    expect(sseEvents(response.text).map((event) => event.type)).toEqual(['error']);
   });
 
   it('tools inherit tenant isolation: another tenant finds nothing (RN-11)', async () => {

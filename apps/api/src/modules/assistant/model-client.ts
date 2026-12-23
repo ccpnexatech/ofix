@@ -11,8 +11,13 @@ export interface ModelCallParams {
   system: string;
   messages: Anthropic.MessageParam[];
   tools?: Anthropic.Tool[];
-  maxTokens?: number;
 }
+
+/**
+ * Thinking counts toward max_tokens, so the ceiling is far above the size of
+ * the visible answer (ADR-014).
+ */
+const MAX_TOKENS = 16_000;
 
 /**
  * Injection token/contract of the assistant model. Two providers (ADR-012):
@@ -37,14 +42,12 @@ export abstract class AssistantModelClient {
 @Injectable()
 export class AnthropicModelClient extends AssistantModelClient {
   private client: Anthropic | undefined;
-  private model = 'claude-sonnet-4-20250514';
+  private readonly env = loadEnv();
 
   constructor() {
     super();
-    const env = loadEnv();
-    this.model = env.ASSISTANT_MODEL;
-    if (env.ANTHROPIC_API_KEY !== undefined) {
-      this.client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+    if (this.env.ANTHROPIC_API_KEY !== undefined) {
+      this.client = new Anthropic({ apiKey: this.env.ANTHROPIC_API_KEY });
     }
   }
 
@@ -56,13 +59,7 @@ export class AnthropicModelClient extends AssistantModelClient {
     if (!this.client) {
       throw new Error('assistant model not configured');
     }
-    const stream = this.client.messages.stream({
-      model: this.model,
-      max_tokens: params.maxTokens ?? 1_024,
-      system: params.system,
-      messages: params.messages,
-      ...(params.tools ? { tools: params.tools } : {}),
-    });
+    const stream = this.client.messages.stream(this.request(params));
     stream.on('text', (delta) => {
       handlers.onTextDelta(delta);
     });
@@ -73,12 +70,17 @@ export class AnthropicModelClient extends AssistantModelClient {
     if (!this.client) {
       throw new Error('assistant model not configured');
     }
-    return this.client.messages.create({
-      model: this.model,
-      max_tokens: params.maxTokens ?? 1_024,
+    return this.client.messages.create(this.request(params));
+  }
+
+  private request(params: ModelCallParams): Anthropic.MessageCreateParamsNonStreaming {
+    return {
+      model: this.env.ASSISTANT_MODEL,
+      max_tokens: MAX_TOKENS,
+      output_config: { effort: this.env.ASSISTANT_EFFORT },
       system: params.system,
       messages: params.messages,
       ...(params.tools ? { tools: params.tools } : {}),
-    });
+    };
   }
 }

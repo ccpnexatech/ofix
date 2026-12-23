@@ -27,7 +27,8 @@ console do seed). Testes: `pnpm test` · E2E: `pnpm build && pnpm test:e2e`.
 | `CORS_ORIGIN` | — | origem do web (default `http://localhost:3000`) |
 | `ASSISTANT_MODE` | — | `local` (default, ADR-012) ou `anthropic` |
 | `ANTHROPIC_API_KEY` | só no modo anthropic | nunca exposta ao front |
-| `ASSISTANT_MODEL` | — | default `claude-sonnet-4-20250514` |
+| `ASSISTANT_MODEL` | — | default `claude-opus-5-6` |
+| `ASSISTANT_EFFORT` | — | `low`, `medium` (default) ou `high` (ADR-014) |
 
 ### apps/web
 
