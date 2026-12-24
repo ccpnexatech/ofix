@@ -28,6 +28,8 @@ export default function PlacesMap({ places }: { places: Place[] }) {
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        // OpenStreetMap refuses who does not say the site. Only the site: the address of the page is a secret link.
+        referrerPolicy="strict-origin"
       />
       {places.map((place) => (
         <Marker
