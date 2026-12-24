@@ -1,22 +1,15 @@
-// OFIX database schema — spec 002.
-// Multi-tenancy by discriminator column (tenantId) enforced in code by a
-// Prisma Client Extension (ADR-002). Money is always integer cents (ADR-003).
-// Domain enums mirror packages/shared/src/enums.ts (single source of truth).
+// OFIX database, version 2. Decisions: ADR-002, ADR-003, ADR-004 and ADR-017.
+// Isolation, single active quote, amounts and the audit trail are also enforced by SQL in the
+// migrations. Prisma cannot write those rules here, so read migrations/*_integrity too.
 
 generator client {
-  provider = "prisma-client-js"
-}
-
-// Skipped when DISABLE_ERD=true (CI and routine generates); run via `pnpm db:erd`.
-generator erd {
-  provider                  = "prisma-erd-generator"
-  output                    = "../../../docs/assets/erd.svg"
-  includeRelationFromFields = true
+  provider     = "prisma-client"
+  output       = "../src/generated"
+  moduleFormat = "esm"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum Role {
@@ -100,7 +93,7 @@ model Branch {
   orders ServiceOrder[]
 
   @@unique([tenantId, name])
-  @@index([tenantId])
+  @@unique([tenantId, id])
 }
 
 model User {
@@ -116,13 +109,13 @@ model User {
   createdAt      DateTime @default(now())
 
   tenant         Tenant         @relation(fields: [tenantId], references: [id])
-  branch         Branch?        @relation(fields: [branchId], references: [id])
+  branch         Branch?        @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, map: "User_company_branch_fkey")
   assignedOrders ServiceOrder[] @relation("AssignedTechnician")
   createdOrders  ServiceOrder[] @relation("OrderCreatedBy")
   refreshTokens  RefreshToken[]
 
   @@unique([tenantId, email])
-  @@index([tenantId])
+  @@unique([tenantId, id])
 }
 
 model Customer {
@@ -140,6 +133,7 @@ model Customer {
   equipments Equipment[]
   orders     ServiceOrder[]
 
+  @@unique([tenantId, id])
   @@index([tenantId, name])
 }
 
@@ -154,10 +148,10 @@ model Equipment {
   notes        String?
 
   tenant   Tenant         @relation(fields: [tenantId], references: [id])
-  customer Customer       @relation(fields: [customerId], references: [id])
+  customer Customer       @relation(fields: [tenantId, customerId], references: [tenantId, id], map: "Equipment_company_customer_fkey")
   orders   ServiceOrder[]
 
-  @@index([tenantId])
+  @@unique([tenantId, id])
   @@index([customerId])
 }
 
@@ -183,19 +177,22 @@ model ServiceOrder {
   updatedAt            DateTime    @updatedAt
 
   tenant             Tenant         @relation(fields: [tenantId], references: [id])
-  branch             Branch         @relation(fields: [branchId], references: [id])
-  customer           Customer       @relation(fields: [customerId], references: [id])
-  equipment          Equipment      @relation(fields: [equipmentId], references: [id])
-  assignedTechnician User?          @relation("AssignedTechnician", fields: [assignedTechnicianId], references: [id])
-  createdBy          User           @relation("OrderCreatedBy", fields: [createdById], references: [id])
-  warrantyParent     ServiceOrder?  @relation("WarrantyOrders", fields: [warrantyParentId], references: [id])
+  branch             Branch         @relation(fields: [tenantId, branchId], references: [tenantId, id], map: "ServiceOrder_company_branch_fkey")
+  customer           Customer       @relation(fields: [tenantId, customerId], references: [tenantId, id], map: "ServiceOrder_company_customer_fkey")
+  equipment          Equipment      @relation(fields: [tenantId, equipmentId], references: [tenantId, id], map: "ServiceOrder_company_equipment_fkey")
+  assignedTechnician User?          @relation("AssignedTechnician", fields: [tenantId, assignedTechnicianId], references: [tenantId, id], onDelete: Restrict, map: "ServiceOrder_company_technician_fkey")
+  createdBy          User           @relation("OrderCreatedBy", fields: [tenantId, createdById], references: [tenantId, id], map: "ServiceOrder_company_author_fkey")
+  warrantyParent     ServiceOrder?  @relation("WarrantyOrders", fields: [tenantId, warrantyParentId], references: [tenantId, id], onDelete: Restrict, map: "ServiceOrder_company_warranty_fkey")
   warrantyChildren   ServiceOrder[] @relation("WarrantyOrders")
   quotes             Quote[]
   events             OrderEvent[]
 
   @@unique([tenantId, code])
-  @@index([tenantId, status])
-  @@index([tenantId, branchId])
+  @@unique([tenantId, id])
+  @@index([tenantId, status, promisedAt])
+  @@index([tenantId, branchId, createdAt(sort: Desc)])
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@index([tenantId, deliveredAt])
   @@index([customerId])
   @@index([assignedTechnicianId])
 }
@@ -224,11 +221,11 @@ model Quote {
   createdAt       DateTime    @default(now())
 
   tenant       Tenant       @relation(fields: [tenantId], references: [id])
-  serviceOrder ServiceOrder @relation(fields: [serviceOrderId], references: [id])
+  serviceOrder ServiceOrder @relation(fields: [tenantId, serviceOrderId], references: [tenantId, id], map: "Quote_company_order_fkey")
   items        QuoteItem[]
 
   @@unique([serviceOrderId, version])
-  @@index([publicToken])
+  @@index([status, tokenExpiresAt])
 }
 
 model QuoteItem {
@@ -241,6 +238,8 @@ model QuoteItem {
   subtotalCents  Int
 
   quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId])
 }
 
 // Append-only audit trail — NEVER update/delete
@@ -257,7 +256,7 @@ model OrderEvent {
   createdAt      DateTime     @default(now())
 
   tenant       Tenant       @relation(fields: [tenantId], references: [id])
-  serviceOrder ServiceOrder @relation(fields: [serviceOrderId], references: [id])
+  serviceOrder ServiceOrder @relation(fields: [tenantId, serviceOrderId], references: [tenantId, id], map: "OrderEvent_company_order_fkey")
 
   @@index([serviceOrderId, createdAt])
 }
@@ -265,7 +264,7 @@ model OrderEvent {
 model RefreshToken {
   id        String    @id @default(uuid())
   userId    String
-  tokenHash String
+  tokenHash String    @unique
   expiresAt DateTime
   revokedAt DateTime?
 
