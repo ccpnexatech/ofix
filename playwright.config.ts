@@ -1,70 +1,51 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test'
 
-// E2E suite (spec 008): real api + web in production mode, chromium desktop
-// plus a mobile viewport project for the public flows.
+/** The real API and the real website, as in production (spec 008). */
+const executablePath = process.env.CHROMIUM_PATH
+const DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://ofix:ofix@localhost:5432/ofix'
+/** Only for tests. The real values are in the environment of each service. */
+const JWT_SECRET = 'only-for-tests-with-at-least-32-characters'
+const WEB_PROXY_SECRET = 'only-for-tests-another-with-32-characters'
 
-const E2E_DATABASE_URL =
-  process.env.E2E_DATABASE_URL ?? 'postgresql://ofix:ofix@localhost:5432/ofix';
-const JWT_SECRET = process.env.JWT_SECRET ?? 'e2e-secret-with-at-least-32-characters!!';
+const phone = ['**/public-*.spec.ts', '**/tour-*.spec.ts']
 
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  // Flows share one database; serial keeps them deterministic.
+  // One database for everyone, so one flow at a time.
   workers: 1,
-  fullyParallel: false,
-  retries: process.env.CI ? 1 : 0,
+  forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:3000',
+    locale: 'pt-BR',
+    timezoneId: 'America/Fortaleza',
+    permissions: ['clipboard-read', 'clipboard-write'],
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    // Sandboxed environments (CI containers, restricted hosts) need this.
-    launchOptions: { args: ['--no-sandbox'] },
+    launchOptions: { args: ['--no-sandbox'], ...(executablePath ? { executablePath } : {}) },
   },
   projects: [
-    {
-      name: 'desktop',
-      use: { ...devices['Desktop Chrome'] },
-      testIgnore: [
-        '**/02-public-approval.spec.ts',
-        '**/05-public-map.spec.ts',
-        '**/shots.spec.ts',
-      ],
-    },
-    {
-      name: 'mobile',
-      use: { ...devices['Pixel 7'] },
-      testMatch: ['**/02-public-approval.spec.ts', '**/05-public-map.spec.ts'],
-    },
-    // `pnpm shots` only — the screenshot pack for the user guide (spec 012).
-    {
-      name: 'shots',
-      use: { ...devices['Desktop Chrome'] },
-      testMatch: ['**/shots.spec.ts'],
-    },
+    { name: 'desktop', use: devices['Desktop Chrome'], testIgnore: '**/shots.spec.ts' },
+    { name: 'phone', use: devices['Pixel 7'], testMatch: phone },
+    { name: 'shots', use: devices['Desktop Chrome'], testMatch: '**/shots.spec.ts' },
   ],
   webServer: [
     {
       command: 'pnpm --filter @ofix/api start',
       url: 'http://localhost:3001/api/v1/health',
       reuseExistingServer: !process.env.CI,
-      timeout: 60_000,
-      env: {
-        DATABASE_URL: E2E_DATABASE_URL,
-        JWT_SECRET,
-        NODE_ENV: 'production',
-        // E2E hammers the UI fast; budgets are validated by integration tests.
-        THROTTLE_DISABLED: 'true',
-      },
+      env: { DATABASE_URL, JWT_SECRET, WEB_PROXY_SECRET, THROTTLE_DISABLED: 'true' },
     },
     {
       command: 'pnpm --filter @ofix/web start',
       url: 'http://localhost:3000/login',
       reuseExistingServer: !process.env.CI,
-      timeout: 60_000,
-      env: { API_ORIGIN: 'http://localhost:3001' },
+      env: {
+        ...{ API_URL: 'http://localhost:3001/api/v1', WEB_PROXY_SECRET },
+        SITE_URL: 'http://localhost:3000',
+      },
     },
   ],
-});
+})
