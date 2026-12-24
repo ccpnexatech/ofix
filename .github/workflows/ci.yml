@@ -49,13 +49,14 @@ jobs:
         run: pnpm db:erd:check && pnpm assistant:context:check
 
   e2e:
+    # PostgreSQL 18, as in production. The other job uses 16, as in docker-compose.
     name: Flows on the computer and on the phone
     # The browser of this Playwright does not support the newest Ubuntu yet.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: ofix
           POSTGRES_PASSWORD: ofix
