@@ -32,7 +32,7 @@ export function TrailMark({ status }: { status: OrderStatus }) {
 const LOOKS = {
   passed: { bar: 'bg-on-hero', name: '' },
   here: { bar: 'bg-accent', name: 'font-semibold' },
-  ahead: { bar: 'bg-hero-soft', name: 'opacity-80' },
+  ahead: { bar: 'bg-hero-soft', name: '' },
 } as const
 
 /** The whole trail with its names, on the colored block of the order and of the customer's link. */

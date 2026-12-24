@@ -111,22 +111,22 @@ interface FactProps {
 
 function Fact({ label, button, children }: FactProps) {
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <dt className="text-muted text-sm">{label}</dt>
-        <dd className="mt-1">{children}</dd>
-      </div>
-      {button ? (
-        <button
-          type="button"
-          aria-label={button.label}
-          title={button.label}
-          onClick={button.run}
-          className="-mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-soft hover:text-ink"
-        >
-          <Icon name="edit" />
-        </button>
-      ) : null}
+    <div className={button ? 'relative pr-11' : ''}>
+      <dt className="text-muted text-sm">{label}</dt>
+      <dd className="mt-1">
+        {children}
+        {button ? (
+          <button
+            type="button"
+            aria-label={button.label}
+            title={button.label}
+            onClick={button.run}
+            className="absolute -top-1 -right-2 grid size-11 place-items-center rounded-control text-muted transition-colors hover:bg-soft hover:text-ink"
+          >
+            <Icon name="edit" />
+          </button>
+        ) : null}
+      </dd>
     </div>
   )
 }
