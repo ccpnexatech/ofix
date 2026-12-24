@@ -34,6 +34,7 @@ export const loginResponseSchema = z.object({
 export type LoginResponse = z.infer<typeof loginResponseSchema>
 
 export const meResponseSchema = z.object({
+  company: z.object({ name: z.string() }),
   user: authUserSchema,
   branch: z
     .object({

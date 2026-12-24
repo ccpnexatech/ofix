@@ -27,7 +27,14 @@ export const updateOrderBodySchema = z
 export type UpdateOrderBody = z.infer<typeof updateOrderBodySchema>
 
 export const listOrdersQuerySchema = paginationQuerySchema.extend({
-  status: z.enum(OrderStatus).optional(),
+  /** One or more, separated by commas: RECEIVED,IN_DIAGNOSIS */
+  status: z
+    .string()
+    .transform((value) => value.split(','))
+    .pipe(z.array(z.enum(OrderStatus)))
+    .optional(),
+  /** Only open orders whose promised date has passed. */
+  overdue: z.stringbool().optional(),
   branchId: z.uuid().optional(),
   technicianId: z.uuid().optional(),
   priority: z.enum(Priority).optional(),
