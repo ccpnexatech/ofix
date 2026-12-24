@@ -57,12 +57,24 @@ interface Section {
 }
 
 /** Splits the guide by its titles, so an answer is a whole part of it. */
+/** A chat has no room for a table: "| Total | 3 |" becomes "- **Total**: 3". */
+function rowAsLine(_row: string, content: string): string {
+  const [name, ...values] = content
+    .split('|')
+    .map((cell) => cell.trim())
+    .filter(Boolean)
+  return name ? `- **${name}**: ${values.join(', ')}` : ''
+}
+
 function readSections(guide: string): Section[] {
   return guide.split(/^(?=#{2,3} )/m).flatMap((part) => {
     const [first = '', ...rest] = part.split('\n')
     const body = rest
       .join('\n')
       .replace(/!\[[^\]]*\]\([^)]*\)|<!--[\s\S]*?-->/g, '')
+      .replace(/^\|.*\n\|[-| :]+\|\n/gm, '')
+      .replace(/^\|(.*)\|$/gm, rowAsLine)
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
       .replace(/\n{3,}/g, '\n\n')
       .trim()
     if (!first.startsWith('##') || !body) return []
@@ -79,7 +91,8 @@ export class LocalMind implements Mind {
   private readonly sections: Section[]
 
   constructor(guide: string) {
-    this.sections = readSections(guide)
+    // Only the guide written for the team. The rules that follow it are for who develops.
+    this.sections = readSections(guide.split('<!-- fonte: docs/business-rules.md -->')[0] ?? '')
   }
 
   available(): boolean {
