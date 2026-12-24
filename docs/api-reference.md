@@ -3,8 +3,34 @@
 Prefixo: `/api/v1`. Autenticação: `Authorization: Bearer {accessToken}` em toda
 rota não marcada como pública. Validação por schemas Zod de `@ofix/shared`.
 Paginação: `?page=1&perPage=20` → `{ data, meta: { page, perPage, total, totalPages } }`.
-Erro padrão: `{ statusCode, error, message, details? }` — em violações de regra
-de negócio, `details.code` carrega o código da RN.
+
+## Erros
+
+Sempre o mesmo formato. Use o `code` no seu programa: ele não muda. A `message` é para a pessoa e vem em português, inglês ou espanhol, conforme o cabeçalho `Accept-Language`.
+
+```json
+{ "error": { "code": "TRANSITION_NOT_ALLOWED", "message": "Esta ação não cabe na etapa atual da OS.", "rule": "RN-01" } }
+```
+
+Campo inválido responde **422** e diz qual e por quê:
+
+```json
+{ "error": { "code": "VALIDATION_FAILED", "message": "Check the fields and try again.", "fields": { "name": ["name"], "phone": ["phone"] } } }
+```
+
+| Status | Quando |
+|---|---|
+| 401 | sem sessão, sessão vencida ou senha errada |
+| 403 | o perfil não permite, ou é de outra filial (`rule: RN-12`) |
+| 404 | não existe, ou é de outra empresa (RN-11) |
+| 409 | alguém mudou antes (`ORDER_CHANGED`) ou já existe (`EMAIL_TAKEN`) |
+| 410 | orçamento público vencido ou substituído |
+| 422 | campo inválido ou regra de negócio |
+| 429 | pedidos demais |
+
+A lista completa de códigos, com as frases, está em [`errors.ts`](../packages/shared/src/errors.ts).
+
+> Mudou na versão 2. Antes o erro vinha em `message` e `details.code`.
 
 As respostas abaixo são reais, capturadas contra o seed local
 (`pnpm db:seed`, usuário `admin@tecnorte.dev`, senha `ofix-demo-123`).
@@ -22,6 +48,7 @@ curl -X POST localhost:3001/api/v1/auth/login \
 ```json
 {
   "accessToken": "eyJhbGciOiJIUzI1NiIs...",
+  "refreshToken": "q7c0...",
   "user": {
     "id": "fb1b8175-3f7c-4e9f-a66c-e9d34afe68b6",
     "tenantId": "f6ce16aa-8d1a-4e4f-9551-17ff09f9d92f",
@@ -33,20 +60,20 @@ curl -X POST localhost:3001/api/v1/auth/login \
 }
 ```
 
-O refresh token (7 dias, rotativo) viaja num cookie `httpOnly` com
-`Path=/api/v1/auth`. Mesmo e-mail em mais de um tenant → `400` com
-`details.code = "TENANT_SLUG_REQUIRED"`; reenvie com `tenantSlug`.
+Os dois tokens vêm no corpo. O site os guarda em cookies `httpOnly` e nunca os entrega à página ([ADR-016](adr/016-sessao-no-servidor-do-site.md)). O mesmo e-mail em mais de uma empresa responde `422 COMPANY_REQUIRED`: reenvie com `tenantSlug`.
 
-### POST /auth/refresh — público (usa o cookie)
+### POST /auth/refresh — público
 
-Rotaciona: revoga o token usado e emite par novo. **Reuso de token já
-rotacionado revoga todas as sessões do usuário** (sinal de roubo).
+Corpo: `{ "refreshToken": "..." }`. Devolve um par novo. O token trocado ainda vale por 30 segundos, para duas abas abertas juntas. **Depois disso, usar de novo derruba todas as sessões da pessoa**, porque é sinal de roubo.
 
-### POST /auth/logout — autenticado · 204
+### POST /auth/logout — público · 204
+
+Corpo: `{ "refreshToken": "..." }`.
+
 ### GET /auth/me — autenticado
 
 ```json
-{ "user": { "...": "..." }, "branch": null, "completedTours": [] }
+{ "company": { "name": "TecNorte Assistência" }, "user": { "...": "..." }, "branch": null, "completedTours": [] }
 ```
 
 ## Branches
@@ -144,7 +171,7 @@ curl -X POST localhost:3001/api/v1/customers \
 
 | Rota | Roles | Notas |
 |---|---|---|
-| `GET /orders?status=&branchId=&technicianId=&priority=&search=&page=` | todas | filial fixa → `branchId` forçado; outra filial → 403; busca em código/cliente/equipamento |
+| `GET /orders?status=&overdue=&branchId=&technicianId=&priority=&search=&page=` | todas | `status` aceita vários, com vírgula: `RECEIVED,IN_DIAGNOSIS`. `overdue=true` traz as atrasadas, da mais antiga para a mais nova. Filial fixa → `branchId` forçado; outra filial → 403; busca em código/cliente/equipamento |
 | `POST /orders` | ADMIN, ATTENDANT | código `OS-{ano}-{seq}` por tenant+ano (RN-10) |
 | `GET /orders/:id` | todas | OS + cliente + equipamento + filial + quote ativa |
 | `GET /orders/:id/events` | todas | trilha de auditoria asc (ADR-004) |
@@ -197,13 +224,10 @@ curl -X POST .../transitions -d '{"action":"DELIVER"}'   # OS em IN_DIAGNOSIS
 ```
 
 ```json
-{
-  "statusCode": 422,
-  "error": "Unprocessable Entity",
-  "message": "Ação DELIVER não é permitida no status IN_DIAGNOSIS",
-  "details": { "code": "RN-01" }
-}
+{ "error": { "code": "TRANSITION_NOT_ALLOWED", "message": "Esta ação não cabe na etapa atual da OS.", "rule": "RN-01" } }
 ```
+
+Dois pedidos ao mesmo tempo: um muda a OS e o outro recebe `409 ORDER_CHANGED`.
 
 ### GET /orders/:id/events (resposta real, abreviada)
 
@@ -219,7 +243,7 @@ curl -X POST .../transitions -d '{"action":"DELIVER"}'   # OS em IN_DIAGNOSIS
 
 Body opcional `{ "reportedIssue": "..." }`. Resposta: a OS filha
 (`warrantyParentId` preenchido, prioridade ≥ HIGH, status RECEIVED). Fora da
-garantia → `422` com `details.code = "RN-07"` e a data limite na mensagem.
+garantia → `422 WARRANTY_EXPIRED`, com a data limite na mensagem.
 
 ## Users (ADMIN)
 
@@ -228,12 +252,13 @@ garantia → `422` com `details.code = "RN-07"` e a data limite na mensagem.
 | `GET /users?search=&page=` | ADMIN e ATTENDANT (fluxo de atribuição); nunca expõe `passwordHash` |
 | `POST /users` | e-mail duplicado no tenant → 409; filial inválida → 422 |
 | `PATCH /users/:id` | nome, role, branchId, isActive |
+| `PATCH /users/me/tours` | todas as roles; `{ "tourId": "dashboard" }`; guarda o passo a passo já visto |
 
 ## Quotes
 
 | Rota | Roles | Notas |
 |---|---|---|
-| `POST /orders/:id/quotes` | ADMIN, técnico atribuído | nova versão DRAFT; 422 com DRAFT/SENT viva; OS de garantia nasce com LABOR zerado (RN-07) |
+| `POST /orders/:id/quotes` | ADMIN, técnico atribuído | nova versão DRAFT, com os itens da recusada ou vencida; 422 com DRAFT/SENT viva; OS de garantia nasce com LABOR zerado (RN-07) |
 | `PATCH /quotes/:id` | ADMIN, técnico atribuído | itens em lote enquanto DRAFT; subtotal/total calculados no servidor (ADR-003) |
 | `POST /quotes/:id/send` | ADMIN, técnico atribuído | atalho para a transição SEND_QUOTE; só a versão mais recente |
 
@@ -265,7 +290,7 @@ curl -X PATCH localhost:3001/api/v1/quotes/$QUOTE \
 |---|---|
 | `GET /public/quotes/:token` | 200 · 404 genérico (token desconhecido/DRAFT) · **410 expirado** (RN-05) |
 | `POST /public/quotes/:token/approve` | 200 `{ orderStatus: "APPROVED" }` · 410 · 422 já decidido |
-| `POST /public/quotes/:token/reject` `{ reason ≥ 5 }` | 200 `{ orderStatus: "REJECTED" }` · 400 sem motivo |
+| `POST /public/quotes/:token/reject` `{ reason ≥ 5 }` | 200 `{ orderStatus: "REJECTED" }` · 422 sem motivo |
 
 ```bash
 curl localhost:3001/api/v1/public/quotes/$PUBLIC_TOKEN
@@ -280,7 +305,8 @@ curl localhost:3001/api/v1/public/quotes/$PUBLIC_TOKEN
   "order": {
     "code": "OS-2026-0001",
     "equipment": "Notebook Dell Inspiron 15",
-    "reportedIssue": "Não liga após queda de energia"
+    "reportedIssue": "Não liga após queda de energia",
+    "diagnosis": "Fonte queimada pelo pico de energia. A troca resolve."
   },
   "quote": {
     "version": 1,
@@ -311,7 +337,7 @@ grava o evento com `actorType: CUSTOMER` e `metadata.method: "public_token"`
 | Rota | Roles | Notas |
 |---|---|---|
 | `GET /dashboard/summary?branchId=&from=&to=` | todas* | RN-14: tenant inteiro por padrão; filial fixa → travado na própria (403 em alheia); TECHNICIAN vê só as suas OS |
-| `GET /dashboard/orders-by-status?branchId=` | todas* | contagem por status (alimenta o donut) |
+| `GET /dashboard/orders-by-status?branchId=` | todas* | contagem por status  |
 | `GET /dashboard/revenue-by-month?months=6&branchId=` | todas* | receita = quotes APPROVED de OS DELIVERED no mês (por `deliveredAt`) |
 | `GET /dashboard/branches-comparison` | ADMIN | comparativo por filial (mês atual) |
 
@@ -368,7 +394,7 @@ curl localhost:3001/api/v1/public/map/$MAP_TOKEN
 | Rota | Roles | Notas |
 |---|---|---|
 | `POST /assistant/chat` | todas | **SSE** (`data: {"type":"text"\|"tool"\|"done"\|"error"}`); janela de 10 mensagens; 10 req/min/usuário (429); modo padrão local determinístico (ADR-012); `ASSISTANT_MODE=anthropic` sem chave → 503 amigável |
-| `POST /assistant/dashboard-insights` | todas | 3–5 insights em JSON estrito; cache 15 min por tenant+filtro; falha de parse → retry → 503 |
+| `POST /assistant/dashboard-insights` | todas | 3–5 insights em JSON estrito; cache 15 min por empresa, filtro e idioma; formato inesperado → nova tentativa → 503 |
 
 ```bash
 curl -N localhost:3001/api/v1/assistant/chat -H "Authorization: Bearer $TOKEN" \
@@ -380,3 +406,13 @@ curl -N localhost:3001/api/v1/assistant/chat -H "Authorization: Bearer $TOKEN" \
 ```
 
 Arquitetura, prompt e tools: [assistant.md](assistant.md).
+
+## Limites de pedidos
+
+| Onde | Limite |
+|---|---|
+| `POST /auth/login` | 5 por minuto |
+| `/public/*` | 20 por minuto |
+| Fia | 10 por minuto, por pessoa |
+
+Quem está logado é contado por pessoa. Quem não está é contado pelo IP. O site informa o IP do visitante em `x-ofix-client-ip`, aceito só junto de `x-ofix-web` com o segredo `WEB_PROXY_SECRET`.
