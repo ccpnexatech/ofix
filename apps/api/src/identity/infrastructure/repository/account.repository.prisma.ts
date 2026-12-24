@@ -19,7 +19,9 @@ const MEMBER = {
   branch: { select: { id: true, name: true } },
 } satisfies Prisma.UserSelect
 
-export const WITH_COMPANY = { tenant: { select: { slug: true, isActive: true } } } as const
+export const WITH_COMPANY = {
+  tenant: { select: { name: true, slug: true, isActive: true } },
+} as const
 type Row = Prisma.UserGetPayload<{ include: typeof WITH_COMPANY }>
 
 export const toAccount = ({ tenantId, tenant, ...user }: Row): Account => ({
@@ -53,6 +55,7 @@ export class AccountRepositoryPrisma implements AccountRepository {
       },
     })
     return {
+      company: { name: row.tenant.name },
       user: toAuthUser(toAccount(row)),
       branch: row.branch,
       completedTours: row.completedTours,

@@ -46,10 +46,16 @@ export class OrderRepositoryPrisma implements OrderRepository {
   ) {}
 
   list(query: ListOrdersQuery, scope: OrderScope & { customerId?: string }) {
-    const { search, status, priority, technicianId } = query
+    const { search, status, overdue, priority, technicianId } = query
     const where: Prisma.ServiceOrderWhereInput = {
       ...scope,
-      ...(status ? { status } : {}),
+      ...(status ? { status: { in: status } } : {}),
+      ...(overdue
+        ? {
+            status: { notIn: ['DELIVERED', 'CANCELED'] },
+            promisedAt: { lt: this.clock.now() },
+          }
+        : {}),
       ...(priority ? { priority } : {}),
       ...(technicianId ? { assignedTechnicianId: technicianId } : {}),
       ...(search
@@ -67,7 +73,12 @@ export class OrderRepositoryPrisma implements OrderRepository {
     return paginate(
       query,
       (page) =>
-        serviceOrder.findMany({ where, include: ROW, orderBy: { createdAt: 'desc' }, ...page }),
+        serviceOrder.findMany({
+          where,
+          include: ROW,
+          orderBy: overdue ? { promisedAt: 'asc' } : { createdAt: 'desc' },
+          ...page,
+        }),
       () => serviceOrder.count({ where }),
     )
   }

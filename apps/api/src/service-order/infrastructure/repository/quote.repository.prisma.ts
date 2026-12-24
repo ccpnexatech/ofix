@@ -43,7 +43,13 @@ export class QuoteRepositoryPrisma implements QuoteRepository {
   add(serviceOrderId: string, version: number, items: QuoteItem[], event: NewEvent) {
     const saved = this.database.client.$transaction(async (tx) => {
       const quote = await tx.quote.create({
-        data: { tenantId: COMPANY, serviceOrderId, version, items: { create: items } },
+        data: {
+          tenantId: COMPANY,
+          serviceOrderId,
+          version,
+          totalCents: items.reduce((sum, { subtotalCents }) => sum + subtotalCents, 0),
+          items: { create: items },
+        },
         include: WITH_ITEMS,
       })
       await record(tx, serviceOrderId, event)
@@ -68,6 +74,19 @@ export class QuoteRepositoryPrisma implements QuoteRepository {
       })
       return { ...toQuote(quote), items: quote.items }
     })
+  }
+
+  async itemsOf(quoteId: string) {
+    // By the quote, which has the company. An item alone does not know whose it is.
+    const quote = await this.database.client.quote.findUnique({
+      where: { id: quoteId },
+      include: { items: true },
+    })
+    return (quote?.items ?? []).map(
+      ({ kind, description, quantity, unitPriceCents, subtotalCents }) => ({
+        ...{ kind, description, quantity, unitPriceCents, subtotalCents },
+      }),
+    )
   }
 
   async approvedLabor(serviceOrderId: string) {

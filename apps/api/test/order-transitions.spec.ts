@@ -264,7 +264,9 @@ describe('order transitions (integration)', () => {
       const response = await asUser(app, admin).post(`/orders/${original.id}/warranty-reopen`, {})
       expect(response.status).toBe(422)
       expect(response.body).toMatchObject({ error: { rule: 'RN-07' } })
-      expect(response.body.error.message).toContain(expiredAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' }))
+      expect(response.body.error.message).toContain(
+        expiredAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
+      )
     })
 
     it('RN-07: URGENT priority is preserved on the child', async () => {

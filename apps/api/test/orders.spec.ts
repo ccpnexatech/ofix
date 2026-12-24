@@ -323,4 +323,27 @@ describe('orders (integration)', () => {
       expect(wrongBranch.status).toBe(422)
     })
   })
+
+  it('filters by several steps at once, and by what is late, the oldest promise first', async () => {
+    const tenant = await createTenant()
+    const branch = await createBranch(tenant.id)
+    const boss = await createUser({ tenantId: tenant.id, role: Role.ADMIN })
+    const add = (status: OrderStatus, days: number) =>
+      createOrder({
+        tenantId: tenant.id,
+        branchId: branch.id,
+        createdById: boss.id,
+        status,
+        promisedAt: new Date(Date.now() + days * 86_400_000),
+      })
+    const late = await add(OrderStatus.IN_REPAIR, -1)
+    const later = await add(OrderStatus.RECEIVED, -3)
+    await add(OrderStatus.READY, 2)
+    await add(OrderStatus.DELIVERED, -5)
+
+    const some = await asUser(app, boss).get('/orders?status=READY,DELIVERED')
+    expect(some.body.meta.total).toBe(2)
+    const overdue = await asUser(app, boss).get('/orders?overdue=true')
+    expect(overdue.body.data.map(({ id }: { id: string }) => id)).toEqual([later.id, late.id])
+  })
 })

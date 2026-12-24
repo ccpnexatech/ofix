@@ -105,6 +105,33 @@ describe('quotes (integration)', () => {
       expect(reloaded.status).toBe(OrderStatus.QUOTE_SENT)
     })
 
+    it('starts the next version from the items of the refused one', async () => {
+      const order = await newOrder()
+      const person = asUser(app, admin)
+      const first = await person.post(`/orders/${order.id}/quotes`)
+      const items = [
+        { kind: ItemKind.PART, description: 'Tela', quantity: 1, unitPriceCents: 50_000 },
+        { kind: ItemKind.LABOR, description: 'Troca', quantity: 2, unitPriceCents: 9_000 },
+      ]
+      await person.patch(`/quotes/${first.body.id}`, { items })
+      await person.post(`/quotes/${first.body.id}/send`)
+      await person.post(`/orders/${order.id}/transitions`, {
+        action: 'REJECT_QUOTE',
+        payload: { reason: 'Achou caro' },
+      })
+
+      const second = await person.post(`/orders/${order.id}/quotes`)
+      expect(second.body).toMatchObject({
+        version: 2,
+        status: QuoteStatus.DRAFT,
+        totalCents: 68_000,
+      })
+      expect(second.body.items).toHaveLength(2)
+      expect(second.body.items).toEqual(
+        expect.arrayContaining(items.map((item) => expect.objectContaining(item))),
+      )
+    })
+
     it('RN-07: warranty reopen blocks labor recharge — child quote born with zeroed LABOR', async () => {
       const original = await newOrder({
         status: OrderStatus.DELIVERED,

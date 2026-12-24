@@ -29,7 +29,9 @@ export class PrepareQuote {
     const latest = found && (await this.validity.settle(found))
     if (latest && OPEN.has(latest.status)) throw new Refusal('ACTIVE_QUOTE_EXISTS')
     const version = (latest?.version ?? 0) + 1
-    return this.quotes.add(orderId, version, await this.warrantyLabor(order), {
+    // Whoever adjusts a refused quote starts from it, and not from an empty page.
+    const items = latest ? await this.quotes.itemsOf(latest.id) : await this.warrantyLabor(order)
+    return this.quotes.add(orderId, version, items, {
       author: { type: 'USER', id: person.id },
       type: 'QUOTE_VERSION_CREATED',
       metadata: { version },

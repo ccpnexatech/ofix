@@ -15,6 +15,7 @@ export interface QuoteRepository {
   ): Promise<QuoteWithItems>
   /** Null when the quote stopped being a draft. */
   replaceItems(id: string, items: QuoteItem[], totalCents: number): Promise<QuoteWithItems | null>
+  itemsOf(id: string): Promise<QuoteItem[]>
   /** Labor of the quote that was approved in this order. */
   approvedLabor(orderId: string): Promise<QuoteItem[]>
 }
