@@ -1,5 +1,16 @@
 # SPEC 009 — Tour Guiado (Onboarding por Tela)
 
+## O que vale desde a versão 2 (Fase 13)
+
+- **Motor:** `<dialog>` nativo em `apps/web/src/shared/tour`, sem Radix. Um passo por vez, com o elemento em destaque, setas, Esc e foco preso.
+- **Onde fica o "?":** no alto da tela, sempre no mesmo lugar.
+- **Passos** em `apps/web/src/tours/tours.ts` e textos nos três idiomas. Um teste falha se o elemento ou a frase não existir.
+- **Tour novo:** `customer-detail`. Os outros sete mantêm o nome, então quem já viu não vê de novo.
+- **Por perfil:** o que a pessoa não vê na tela não entra no tour.
+- A ideia virou a skill [`guided-tour`](https://github.com/ccpnexatech/nexa-skills/tree/main/skills/guided-tour).
+
+O que não está nesta lista continua como descrito abaixo.
+
 ## Objetivo
 
 Em toda tela autenticada existe um balão de ajuda. Ao acioná-lo (ou no primeiro acesso à tela), inicia um tour passo a passo: overlay escurece a página, o elemento-alvo ganha **foco recortado** (spotlight) e um popover ancorado exibe título + descrição + progresso (`2 de 6`) + botões Voltar/Próximo/Pular. O tour termina ao completar o fluxo daquela tela.

@@ -1,5 +1,14 @@
 # SPEC 010 — Assistente de IA (Chat + Insights do Dashboard)
 
+## O que vale desde a versão 2 (Fase 13)
+
+- `LocalMind` e `ClaudeMind` ficam atrás da mesma porta, em `apps/api/src/insights`.
+- O navegador fala com `/api/assistant/chat` do site, que acrescenta a sessão.
+- No modo local, a Fia cita só o guia de uso.
+- A leitura dos números é pedida pela pessoa, nunca automática.
+
+O que não está nesta lista continua como descrito abaixo.
+
 > **Revisão (ADR-012, 2026-06-11):** por decisão do Caio, o modo padrão é a
 > **Fia local determinística** (custo zero, sem chamadas externas) — mesma
 > arquitetura, tools e UI desta spec; o caminho Anthropic abaixo permanece

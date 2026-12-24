@@ -1,5 +1,15 @@
 # SPEC 001 — Arquitetura, Monorepo e Convenções
 
+## O que vale desde a versão 2 (Fase 13)
+
+- **API:** cada módulo tem `domain` (casos de uso, regras e portas, sem Nest e sem Prisma) e `infrastructure` (HTTP, repositórios, serviços). `dependency-cruiser` recusa o caminho contrário. Substitui o princípio 2.
+- **Banco:** schema, migrations e cliente em `packages/database`, com Prisma 7.
+- **Erros:** `{ error: { code, message, rule?, fields? } }`, com as frases em `packages/shared/src/errors.ts`. Substitui o princípio 4.
+- **Site:** Next.js 16, leitura em Server Components e escrita em Server Actions, sem TanStack Query nem React Hook Form. Substitui o princípio 6.
+- **Ferramentas:** Biome no lugar de ESLint e Prettier. `packages/config` deixou de existir.
+
+O que não está nesta lista continua como descrito abaixo.
+
 ## Layout do monorepo (pnpm workspaces + Turborepo 2)
 
 ```

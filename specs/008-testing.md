@@ -1,5 +1,15 @@
 # SPEC 008 — Estratégia de Testes
 
+## O que vale desde a versão 2 (Fase 13)
+
+- API: testes de contrato em `apps/api/test`, com banco real. As regras do banco têm testes próprios em `integrity.spec.ts`.
+- Site: testes dos modelos (próximo passo, filtros, dinheiro, números) e das regras visuais.
+- E2E: os seis fluxos, com os públicos, o tour e as preferências também no celular. Sem nova tentativa automática.
+- `pnpm shots` escreve em `docs/assets/guide`.
+- O CI também confere camadas, diagrama do banco, contexto da Fia e se a migração chega ao mesmo schema.
+
+O que não está nesta lista continua como descrito abaixo.
+
 ## Pirâmide
 
 | Camada | Ferramentas | Alvo | Cobertura mínima |
