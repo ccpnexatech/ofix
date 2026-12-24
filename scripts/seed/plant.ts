@@ -100,6 +100,7 @@ async function plantCompany(db: PrismaClient, seed: CompanySeed, passwordHash: s
 
   const tokenExpiresAt = new Date(Date.now() + 7 * DAY)
   await db.quote.updateMany({ where: { tenantId, status: 'SENT' }, data: { tokenExpiresAt } })
+  await renewExpired(db, tenantId, tokenExpiresAt)
   const waiting = await db.quote.findMany({
     where: { tenantId, status: 'SENT' },
     orderBy: { serviceOrder: { code: 'asc' } },
@@ -110,6 +111,16 @@ async function plantCompany(db: PrismaClient, seed: CompanySeed, passwordHash: s
     quoteTokens: waiting.map(({ publicToken }) => publicToken),
     team: seed.team,
   }
+}
+
+/** A demo left alone for a week has no open link. The last expired quote of each waiting order opens again. */
+async function renewExpired(db: PrismaClient, tenantId: string, tokenExpiresAt: Date): Promise<void> {
+  const orders = await db.serviceOrder.findMany({
+    where: { tenantId, status: 'QUOTE_SENT' },
+    include: { quotes: { orderBy: { version: 'desc' }, take: 1 } },
+  })
+  const ids = orders.flatMap(({ quotes }) => quotes.filter(({ status }) => status === 'EXPIRED').map(({ id }) => id))
+  await db.quote.updateMany({ where: { id: { in: ids }, tenantId }, data: { status: 'SENT', tokenExpiresAt } })
 }
 
 interface Place {
