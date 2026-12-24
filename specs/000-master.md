@@ -44,12 +44,14 @@ Plataforma multi-tenant de gestão de ordens de serviço (OS) para assistências
 
 ## Fase 13 — OFIX v2 no padrão nexa (ADR-015, 016 e 017)
 
-- [ ] **Banco:** integridade reforçada, Prisma 7, dados de demonstração.
-- [ ] **API:** módulos com domínio e casos de uso, erros com código em três idiomas.
-- [ ] **Site:** todas as telas no design system nexa, três idiomas, seis cores.
-- [ ] **Passo a passo:** tour em todas as telas, nos três idiomas, por papel.
-- [ ] **Documentação:** técnica e guia de uso com imagens novas.
-- [ ] **Prova:** testes de regra, de API e do ciclo completo no navegador.
+- [x] **Banco:** integridade reforçada, Prisma 7, dados de demonstração.
+- [x] **API:** módulos com domínio e casos de uso, erros com código em três idiomas.
+- [x] **Site:** todas as telas no design system nexa, três idiomas, seis cores.
+- [x] **Passo a passo:** tour em todas as telas, nos três idiomas, por papel.
+- [x] **Documentação:** técnica e guia de uso com imagens novas.
+- [x] **Prova:** testes de regra, de API e do ciclo completo no navegador.
+
+PR #24. Falta, com o Caio: publicar pelo roteiro de `docs/setup.md`.
 
 ## Ritual de Definition of Done (vale para TODA fase)
 
