@@ -8,346 +8,237 @@
 
 # Guia de uso do OFIX
 
-> Este guia foi escrito para quem trabalha no balcão, na bancada ou no caixa de
-> uma assistência técnica. Sem jargão: cada passo diz **quem faz**, **onde
-> clicar** e **o que acontece**. As imagens são telas reais do sistema.
+Para quem trabalha na assistência: atendimento, bancada e administração. Não precisa saber nada técnico.
 
-## 1. O que é o OFIX
-
-O OFIX organiza a vida de uma assistência técnica em volta de um único
-documento: a **ordem de serviço (OS)**. Da entrada do aparelho no balcão até a
-entrega com garantia, tudo fica registrado — quem mexeu, quando, e o que o
-cliente aprovou. Nada se perde em papelzinho ou conversa de WhatsApp.
-
-Cada empresa tem o seu espaço completamente separado das demais, com uma ou
-mais **filiais**. O sistema mostra para cada pessoa só o que ela precisa: o
-**dono (Administrador)** vê tudo, gerencia a equipe e aprova orçamentos
-presencialmente; o **técnico** opera as OS atribuídas a ele — diagnostica,
-monta orçamento e executa o reparo; o **atendente** cuida do balcão — cadastra
-clientes, abre OS, atribui técnico e entrega o aparelho pronto.
+## 1. A ideia em um minuto
 
-O cliente final não precisa de senha: ele recebe um **link** para ver e
-aprovar o orçamento pelo celular, e outro link público mostra as filiais da
-empresa no mapa.
+Todo aparelho passa pelo mesmo caminho: **chegada, diagnóstico, orçamento, reparo e entrega**. O OFIX mostra em que ponto cada um está e diz qual é o próximo passo. Quando a vez é sua, aparece um botão laranja. Quando depende de outra pessoa, a tela diz de quem.
 
-## 2. Primeiros passos
+![Painel com os aparelhos atrasados em destaque](assets/guide/painel.png)
 
-![Tela de login](assets/screen-login.png)
-_Legenda: a tela de entrada. O botão de lua/sol no canto superior direito troca
-o tema._
+## 2. Primeiro acesso
 
-1. Acesse o endereço do sistema e entre com **e-mail e senha** fornecidos pelo
-   administrador. Errou a senha? A mensagem é a mesma para qualquer erro — por
-   segurança, o sistema nunca confirma se um e-mail existe.
-2. **Tema claro ou escuro**: clique no ícone de lua/sol no topo. A escolha fica
-   salva — vale na próxima visita, inclusive na tela de login.
-3. **Tour guiado**: na primeira vez em cada tela, um passeio rápido destaca o
-   que importa. Use **Próximo/Voltar**, ou **Esc** para pular. Quer rever
-   depois? Clique no botão **`?`** no canto inferior esquerdo.
+1. Abra o endereço da sua empresa e entre com o e-mail e a senha que o administrador entregou.
+2. Se o seu e-mail existir em mais de uma empresa, o OFIX pergunta em qual você quer entrar.
+3. Em cada tela, na primeira visita, um **passo a passo** mostra o que tem ali. Use "Continuar", ou "Pular" se preferir descobrir sozinho.
 
-![Tour guiado no dashboard](assets/screen-tour-step1.png)
-_Legenda: o tour escurece a tela e ilumina, em âmbar, exatamente o elemento
-explicado._
+![O passo a passo destaca uma parte da tela por vez](assets/guide/passo-a-passo.png)
 
-4. **Fia, a assistente**: o balão no canto inferior direito abre um chat que
-   conhece este guia e os seus dados — pergunte "quais OS estão atrasadas?" ou
-   "como funciona a garantia?".
+Quer ver de novo? Toque no **"?"** no alto da tela. No computador, as setas do teclado também passam os passos e Esc fecha.
 
-## 3. A vida de uma OS — a história do notebook da Dona Maria
+### Idioma, cor e aparência
 
-Acompanhe o caminho completo usando um caso típico: Dona Maria chega ao balcão
-da **Matriz Fortaleza** com um notebook que não liga.
+O botão ao lado do "?" abre a sua conta. Ali você escolhe português, inglês ou espanhol, uma das seis cores e a aparência clara, escura ou a do aparelho. É ali também que você sai da conta. As escolhas valem para o aparelho que você está usando.
 
-### 3.1 Chegada no balcão (atendente ou admin)
+![Conta e preferências, com a aparência escura](assets/guide/preferencias.png)
 
-No menu lateral, clique em **Ordens de serviço** e depois no botão âmbar
-**+ Nova OS**. Um assistente de 4 passos se abre:
-
-![Wizard de nova OS](assets/screens/wizard/light.png)
-_Legenda: os 4 passos no topo mostram onde você está. Pode voltar sem perder
-nada._
-
-- **Passo 1 — Cliente**: busque pelo nome. Dona Maria é cliente nova? Preencha
-  nome e telefone ali mesmo — sem sair do fluxo.
-- **Passo 2 — Equipamento**: escolha um aparelho já cadastrado dela ou
-  descreva o novo (tipo, marca, modelo).
-- **Passo 3 — Detalhes**: escreva o defeito relatado ("não liga após queda de
-  energia"), defina a prioridade, a filial e, se prometeu prazo, a data.
-- **Passo 4 — Revisão**: confira tudo e clique em **Criar OS**.
-
-O sistema gera um código único, tipo **OS-2026-0042**, e abre a tela da OS. O
-status nasce como **Recebida**.
-
-### 3.2 Atribuição do técnico (atendente ou admin)
-
-Na tela da OS, no cartão **Equipamento**, clique em **Atribuir técnico** e
-escolha quem vai cuidar do caso. Só aparecem técnicos da filial da OS — o
-Carlos, da Matriz, não pode receber OS da Aldeota.
-
-### 3.3 Diagnóstico (técnico)
-
-O Carlos abre a OS e, no painel **Ações** à direita, clica em **Iniciar
-diagnóstico**. Esse painel é esperto: só mostra os botões válidos para o
-status atual **e** para o papel de quem olha. Depois de examinar o aparelho,
-ele clica no lápis ao lado de **Diagnóstico técnico** e descreve o problema
-(o sistema pede ao menos 20 caracteres — diagnóstico de uma palavra não ajuda
-ninguém).
-
-![Tela da OS](assets/screens/detalhe-os/light.png)
-_Legenda: a tela central. À esquerda, cliente, equipamento, diagnóstico e
-orçamento; à direita, o painel de Ações e a linha do tempo de tudo o que
-aconteceu._
-
-### 3.4 Montagem do orçamento (técnico ou admin)
-
-No cartão **Orçamento**, clique em **Nova versão** e depois **Adicionar item**
-para cada linha: escolha **Peça** ou **Mão de obra**, descreva, informe
-quantidade e valor. O total soma sozinho. Clique em **Salvar itens** e, quando
-estiver pronto, **Enviar ao cliente**.
-
-### 3.5 O cliente aprova pelo celular
-
-Ao enviar, o orçamento ganha um **link público válido por 7 dias**. No cartão
-do orçamento, clique em **Copiar link público** e mande para a Dona Maria por
-onde preferir (WhatsApp, SMS).
-
-![Orçamento no celular](assets/screens/aprovacao-publica/01-orcamento-mobile.png)
-_Legenda: o que a Dona Maria vê no celular — sem instalar nada, sem senha:
-a identidade da loja, o aparelho, cada item e o total em destaque._
-
-Ela confere e toca no botão grande **Aprovar orçamento** (ou em "Prefiro
-recusar", informando o motivo). No mesmo instante a OS muda para **Aprovada**
-na sua tela, e a linha do tempo registra "pelo cliente · via link público".
-
-![Confirmação de aprovação](assets/screens/aprovacao-publica/02-aprovado.png)
-_Legenda: a confirmação que o cliente recebe na hora._
-
-### 3.6 Reparo e prontidão (técnico)
-
-Com a aprovação, o painel de Ações libera **Iniciar reparo**. Terminou a
-bancada? **Marcar como pronta**. A Dona Maria já pode ser avisada.
-
-### 3.7 Entrega (atendente ou admin)
-
-Na retirada, clique em **Entregar**. O sistema grava a data e calcula a
-**garantia de 90 dias** automaticamente — o cartão Garantia mostra a data
-exata de validade.
-
-![OS entregue com garantia](assets/screens/entrega-garantia/01-entregue-com-garantia.png)
-_Legenda: entregue, com a garantia visível. A OS está encerrada — esse status
-é definitivo._
-
-### 3.8 E se o problema voltar? (garantia)
-
-Se o notebook falhar de novo dentro dos 90 dias, abra a OS original e clique
-em **Reabrir em garantia**. O sistema cria uma **nova OS** ligada à primeira,
-já com prioridade **Alta** — cliente de garantia não espera fila.
-
-![OS filha de garantia](assets/screens/entrega-garantia/02-os-filha-garantia.png)
-_Legenda: a OS de garantia nasce vinculada — o link "ver OS original" preserva
-todo o histórico._
-
-## 4. Orçamentos em detalhe
-
-- **Peça × mão de obra**: cada item tem um tipo. Isso importa na garantia
-  (seção 5) e na leitura do cliente.
-- **Versões**: orçamento recusado ou expirado não se edita — cria-se a
-  **versão 2** (botão Nova versão). As anteriores ficam guardadas num
-  histórico expansível, com motivo da recusa quando houver.
-- **Validade de 7 dias**: o link público expira. Se a Dona Maria demorar, o
-  link mostra "este orçamento expirou" — basta criar nova versão e reenviar
-  (um link novinho é gerado a cada envio).
-- **Cliente perdeu o link?** Abra a OS e clique em **Copiar link público** de
-  novo — o link atual continua o mesmo até expirar ou ser reenviado.
-- **Aprovação presencial**: cliente decidiu no balcão? O **Administrador** usa
-  os botões **Aprovar (presencial)** / **Recusar (presencial)** no painel de
-  Ações. A recusa pede o motivo (mínimo 5 caracteres) — ele aparece na linha
-  do tempo e no histórico de versões.
-- **Depois da recusa**: converse com o cliente, monte a versão 2 com outros
-  valores e reenvie — ou cancele a OS informando o motivo.
-
-## 5. Garantia sem mistério
-
-A regra dos **90 dias** (contados da entrega) significa: se o mesmo serviço
-apresentar problema, **a mão de obra não é cobrada de novo**. Na prática:
-
-- O orçamento da OS de garantia já nasce com os serviços originais **zerados**,
-  identificados como "Garantia — ...".
-- **Peças novas podem ser cobradas** — se a fonte queimou de novo por outro
-  motivo, a peça entra no orçamento normalmente.
-- Passou dos 90 dias? O sistema bloqueia a reabertura e mostra a data limite.
-  Abra uma OS comum, cobrável.
-- Reabrir em garantia **não reabre a OS original** — ela permanece "Entregue"
-  para sempre; o reparo novo vive na OS filha, com seu próprio histórico.
-
-## 6. Clientes e equipamentos
-
-![Lista de clientes](assets/screens/clientes/light.png)
-_Legenda: busque por nome, telefone ou e-mail. Clique na linha para abrir o
-perfil._
-
-- **Cadastrar**: botão **Novo cliente** (nome e telefone bastam) — ou direto
-  no passo 1 do assistente de OS.
-- **Perfil**: contato, todos os equipamentos da pessoa e o histórico completo
-  de OS — útil quando o cliente diz "é a terceira vez que esse notebook vem
-  aqui".
-- **Equipamentos**: um cliente pode ter vários. Cadastre pelo perfil ou no
-  passo 2 do assistente. O número de série ajuda a não confundir aparelhos
-  iguais.
-
-## 7. Dashboard — os números do negócio
-
-![Dashboard](assets/screens/dashboard/light.png)
-_Legenda: a visão de chegada do dia. No topo direito, o seletor de filial._
-
-O que cada cartão significa:
-
-| Métrica                   | Em palavras                                                                                        |
-| ------------------------- | -------------------------------------------------------------------------------------------------- |
-| **OS abertas**            | Tudo que ainda não foi entregue nem cancelado                                                      |
-| **Atrasadas**             | OS com prazo prometido já vencido e ainda em andamento                                             |
-| **Receita do mês**        | Soma dos orçamentos aprovados das OS **entregues** no mês — entrega é o que conta, não a aprovação |
-| **Ticket médio**          | Receita do mês dividida pelas entregas do mês                                                      |
-| **Taxa de aprovação**     | De cada 100 orçamentos decididos no período, quantos o cliente aprovou                             |
-| **Tempo médio de reparo** | Da entrada do aparelho até a entrega, em dias                                                      |
-
-- **Seletor de filial** (topo): "Todas as filiais" ou uma específica — o
-  filtro fica no endereço da página, então dá para compartilhar a visão exata.
-  Usuário vinculado a uma filial vê o seletor travado nela.
-- **Gráfico de receita**: os últimos 6 meses, para enxergar tendência.
-- **OS por status**: o anel usa as mesmas cores dos selos de status.
-- **Atrasadas e urgentes**: a lista do que precisa de você agora — clique no
-  código para abrir.
-- **Comparativo entre filiais** (só Administrador): abertas, atrasadas,
-  entregas e receita de cada unidade, lado a lado.
-- **Análise da IA**: a Fia lê esses mesmos números e devolve um diagnóstico em
-  texto — clique em **Gerar análise** quando quiser uma leitura interpretada.
-
-## 8. Filiais e o mapa público
-
-![Mapa de filiais](assets/screens/mapa-filiais/light.png)
-_Legenda: menu Filiais — suas unidades no mapa, com endereço e telefone._
-
-- Cada OS pertence a **uma** filial (o aparelho está fisicamente em algum
-  lugar). Usuários podem ser da filial ou do tenant inteiro — quem é "da
-  Aldeota" só vê e opera o que é da Aldeota.
-- **Abriu uma unidade nova?** O Administrador cadastra pelo botão
-  **Nova filial** (e edita pelo lápis em cada cartão). Preencha latitude e
-  longitude para a unidade entrar no mapa — sem elas, fica só na lista.
-- **Compartilhe o mapa**: o botão **Copiar link público** gera um endereço que
-  qualquer cliente abre sem senha, com pins, telefone clicável e botão "como
-  chegar".
-
-![Mapa público no celular](assets/screens/mapa-publico/01-mapa-mobile.png)
-_Legenda: o que o cliente vê — ideal para a bio do Instagram da loja._
-
-- **Trocar o link** (se vazou onde não devia): a rotação é feita pelo
-  operador do sistema via script — veja [scripts.md](scripts.md).
-  O link antigo morre na hora.
-- Filial sem coordenadas cadastradas não aparece no mapa (a lista avisa).
-
-## 9. Usuários e permissões
-
-![Gestão de usuários](assets/screens/usuarios/light.png)
-_Legenda: menu Usuários (só o Administrador vê). Crie, desative e defina o
-escopo de filial._
-
-Quem pode o quê, em linguagem direta:
-
-| O que                                       | Admin | Técnico              | Atendente                                          |
-| ------------------------------------------- | ----- | -------------------- | -------------------------------------------------- |
-| Abrir OS, cadastrar cliente/equipamento     | ✓     | —                    | ✓                                                  |
-| Atribuir técnico                            | ✓     | —                    | ✓                                                  |
-| Diagnosticar, orçar, reparar, marcar pronta | ✓     | ✓ _(só nas OS dele)_ | —                                                  |
-| Aprovar/recusar orçamento no balcão         | ✓     | —                    | —                                                  |
-| Entregar ao cliente                         | ✓     | —                    | ✓                                                  |
-| Cancelar OS                                 | ✓     | —                    | —                                                  |
-| Reabrir em garantia                         | ✓     | —                    | ✓                                                  |
-| Gerenciar usuários                          | ✓     | —                    | —                                                  |
-| Dashboard                                   | tudo  | só as OS dele        | a filial dele (ou todas, se não tiver filial fixa) |
-
-**Criar usuário**: botão **Novo usuário** → nome, e-mail, senha inicial (peça
-para trocar no primeiro acesso), papel e filial. "Todas as filiais" = acesso
-ao tenant inteiro.
-
-## 10. Perguntas frequentes
-
-1. **O cliente perdeu o link do orçamento. E agora?**
-   Abra a OS → cartão Orçamento → **Copiar link público** e reenvie. O link só
-   muda quando o orçamento é reenviado ou expira.
-
-2. **O link do orçamento "expirou". O que faço?**
-   O link vale 7 dias (segurança: ele dá acesso sem senha). Crie uma **nova
-   versão** do orçamento e clique em Enviar — nasce um link novo.
-
-3. **Posso cancelar uma OS entregue?**
-   Não. Entregue é estado final — o histórico daquilo que o cliente levou não
-   se reescreve. Problema depois da entrega? É caso de **garantia** (nova OS
-   vinculada).
-
-4. **Por que não consigo mover a OS para "Em reparo"?**
-   O reparo só começa **depois** que o cliente aprova o orçamento. A ordem é
-   sempre: diagnóstico → orçamento enviado → aprovado → reparo. O painel de
-   Ações só mostra o passo que vale agora.
-
-5. **Por que o botão "Iniciar diagnóstico" não aparece?**
-   Duas causas: a OS ainda não tem **técnico atribuído** (atribua primeiro),
-   ou você não é o técnico daquela OS — técnico só opera as próprias.
-
-6. **O cliente recusou. Perdi o orçamento?**
-   Não — a versão recusada fica no histórico, com o motivo. Monte a versão 2
-   (outros valores, outras peças) e reenvie.
-
-7. **Cadastrei o cliente na filial errada. A OS também?**
-   Cliente é da empresa toda; o que tem filial é a **OS**. OS criada na filial
-   errada: cancele com o motivo e abra na certa — a linha do tempo preserva o
-   registro.
-
-8. **Por que o atendente da Aldeota não encontra uma OS da Matriz?**
-   Por desenho: usuário com filial fixa só enxerga a unidade dele. Quem
-   precisa ver tudo (dono, gerente geral) deve ser cadastrado com "Todas as
-   filiais".
-
-9. **A mão de obra é cobrada na garantia?**
-   Dos **mesmos serviços**, não — o orçamento da OS de garantia já vem com
-   eles zerados. Peças novas e serviços diferentes podem ser cobrados.
-
-10. **Quem aprovou esse orçamento? O cliente jura que não foi ele.**
-    Abra a linha do tempo da OS: cada decisão registra quem fez (equipe,
-    cliente pelo link, ou sistema), quando, e por qual via — "via link
-    público" ou "presencial".
-
-11. **Esqueci minha senha.**
-    Peça ao Administrador: ele cria uma senha nova em Usuários (a troca pelo
-    próprio usuário está no roteiro de evolução).
-
-12. **O tour sumiu e eu queria rever uma tela.**
-    Botão **`?`** no canto inferior esquerdo, em qualquer tela que tenha tour.
-
-## 11. Glossário
-
-| Termo                     | Significado                                                                                      |
-| ------------------------- | ------------------------------------------------------------------------------------------------ |
-| **OS (ordem de serviço)** | O documento que acompanha um conserto do início ao fim, com código único (ex.: OS-2026-0042)     |
-| **Orçamento**             | A proposta de valores de um conserto, com itens de peça e mão de obra; pode ter várias versões   |
-| **Garantia**              | 90 dias após a entrega em que a mão de obra dos mesmos serviços não é cobrada de novo            |
-| **Filial**                | Unidade física da empresa; toda OS pertence a uma                                                |
-| **Tenant**                | O espaço isolado da sua empresa no sistema — ninguém de fora enxerga nada                        |
-| **Link público**          | Endereço sem senha para o cliente decidir o orçamento (validade 7 dias) ou ver o mapa de filiais |
-
-**Status da OS** (cor do selo em toda tela):
-
-| Selo                     | Significado                                                   |
-| ------------------------ | ------------------------------------------------------------- |
-| 🔵 **Recebida**          | Entrou no balcão, aguardando triagem                          |
-| 🟣 **Em diagnóstico**    | Técnico investigando o defeito                                |
-| 🟠 **Orçamento enviado** | Aguardando a decisão do cliente                               |
-| 🩵 **Aprovada**          | Cliente disse sim — pronta para a bancada                     |
-| 🌹 **Recusada**          | Cliente disse não — cabe nova versão ou cancelamento          |
-| 🟧 **Em reparo**         | Mãos à obra                                                   |
-| 🟢 **Pronta**            | Reparo concluído, aguardando retirada                         |
-| ✅ **Entregue**          | Cliente levou; garantia correndo (estado final)               |
-| ⚪ **Cancelada**         | Encerrada sem conclusão, com motivo registrado (estado final) |
+## 3. Do balcão à entrega
+
+### 3.1 O aparelho chegou
+
+Em **Ordens**, toque em **Nova OS**. São quatro perguntas, uma de cada vez:
+
+1. **Quem trouxe o aparelho?** Digite o nome ou o telefone. Se a pessoa nunca veio, toque em "Cadastrar cliente novo". O que você digitou já vai junto.
+2. **Qual é o aparelho?** Os que ela já trouxe aparecem prontos para escolher.
+3. **O que está acontecendo?** Escreva com as palavras do cliente.
+4. **Para quando?** Data e prioridade. Se tiver pressa, só confirme.
+
+O que já foi respondido fica no alto, com "Alterar" ao lado.
+
+![A primeira pergunta da nova OS](assets/guide/nova-os.png)
+
+### 3.2 Escolher o técnico
+
+A ordem abre pedindo quem vai cuidar do aparelho. Toque em "Escolher técnico" e no nome. Aparecem os técnicos com acesso que atendem aquela filial. Para trocar depois, use o lápis ao lado do nome. Se tocar no nome errado na troca, use "Desfazer".
+
+### 3.3 Diagnóstico
+
+O técnico toca em **Começar diagnóstico** e escreve o que encontrou, com pelo menos 20 letras. O cliente lê esse texto junto com o orçamento. Prefira "a fonte queimou no pico de energia" a "curto no primário".
+
+![A tela da ordem diz qual é o próximo passo](assets/guide/os-diagnostico.png)
+
+### 3.4 Orçamento
+
+Toque em **Começar orçamento** e some peças e mão de obra. O total aparece enquanto você digita. "Enviar ao cliente" salva e envia. "Salvar rascunho" guarda para depois. Tirou um item sem querer? Use "Desfazer".
+
+![Itens do orçamento com o total](assets/guide/orcamento.png)
+
+### 3.5 Mandar o link
+
+Depois de enviar, toque em **Mandar pelo WhatsApp**. A conversa com o cliente abre com a mensagem pronta, e você só aperta enviar. "Copiar link" serve para qualquer outro meio. **O OFIX não manda a mensagem sozinho.**
+
+![A ordem esperando a resposta do cliente](assets/guide/os-link.png)
+
+### 3.6 O cliente responde
+
+No celular dele, sem senha e sem instalar nada, aparecem o que foi encontrado, os itens e o total. Ele toca em Aprovar ou Recusar. Ao recusar, conta o motivo.
+
+| O que o cliente vê | Depois de aprovar |
+|---|---|
+| ![Orçamento no celular do cliente](assets/guide/cel-orcamento.png) | ![Confirmação da aprovação](assets/guide/cel-aprovado.png) |
+
+A ordem anda sozinha quando ele responde. Se a página da ordem estiver aberta, recarregue para ver.
+
+**A resposta veio por telefone ou no balcão?** O administrador usa "Registrar aprovação" ou "Registrar recusa", em "Mais opções". Fica registrado com o nome dele.
+
+### 3.7 Reparo
+
+O técnico toca em **Começar reparo** e, quando terminar e testar, em **Marcar como pronto**. Depois disso, avise o cliente: o OFIX não avisa sozinho.
+
+### 3.8 Entrega e garantia
+
+O atendente ou o administrador toca em **Entregar aparelho**. Nesse momento começa a garantia de **90 dias**, e a data fica nos dados da ordem.
+
+![Ordem entregue, com o caminho completo](assets/guide/os-entregue.png)
+
+Se o aparelho voltar com defeito dentro do prazo, abra a ordem entregue e toque em **Voltou com defeito**. O OFIX abre uma ordem nova, ligada à primeira, com prioridade alta e com a mão de obra original sem custo. Peças novas podem ser cobradas. Depois dos 90 dias, o botão some, e o caminho é abrir uma ordem comum.
+
+## 4. Orçamento recusado ou vencido
+
+- **Recusado:** o motivo aparece na ordem. Toque em "Fazer nova versão". Ela começa com os mesmos itens, então basta ajustar e enviar.
+- **Vencido:** o link vale 7 dias. Depois disso, o cliente vê que o orçamento venceu. Faça uma nova versão e mande o link novo.
+- As versões anteriores continuam guardadas em "Ver a versão anterior".
+- Depois de enviado, o orçamento não muda. É isso que garante que o preço aprovado é o preço cobrado.
+
+## 5. Encontrar uma ordem
+
+![Lista de ordens na bancada](assets/guide/ordens.png)
+
+| Aba | O que está nela |
+|---|---|
+| Na bancada | O que depende da equipe: recebidas, em diagnóstico, aprovadas e em reparo |
+| Com o cliente | Orçamentos esperando resposta ou recusados |
+| Prontas | Falta só o cliente buscar |
+| Encerradas | Entregues ou canceladas |
+| Todas | Qualquer situação, as mais novas primeiro |
+
+- **Busca:** código, nome do cliente ou aparelho. Aperte Enter.
+- **Filtros:** etapa, prioridade, técnico e atraso, juntos ou separados. O número no botão diz quantos estão ligados.
+- **Só as minhas:** para o técnico ver as ordens dele.
+- **Os cinco traços** mostram o caminho. O laranja é onde o aparelho está.
+- A data em vermelho, com o sinal de atenção, passou do combinado.
+
+A busca e os filtros ficam no endereço da página. Copie e mande para um colega: ele abre a mesma lista.
+
+## 6. Clientes
+
+Procure por nome, telefone ou e-mail. Na página do cliente estão os aparelhos, todas as ordens e o botão "Nova OS", que já começa com ele escolhido.
+
+![Página de um cliente](assets/guide/cliente.png)
+
+## 7. Os números do painel
+
+O painel compara os últimos 30 dias com os 30 anteriores.
+
+| Número | O que é |
+|---|---|
+| Faturamento | Soma dos orçamentos aprovados dos aparelhos **já entregues** |
+| Aparelhos entregues | Quantos saíram no período |
+| Orçamentos aprovados | De cada 100 respostas, quantas foram "sim" |
+| Da chegada à entrega | Média de dias que o aparelho fica com vocês |
+
+O sinal de atenção diz onde piorou. No tempo de reparo, cair é melhorar. "Sem dados" quer dizer que nada aconteceu, e não que o resultado foi zero.
+
+Toque em uma etapa para ver as ordens dela. O administrador também compara as filiais pelo faturamento do mês. O técnico vê só os números do trabalho dele.
+
+## 8. Filiais e mapa
+
+Em **Filiais** estão os endereços e o mapa. **Copiar link do mapa** gera um link que qualquer cliente abre, com rota e telefone, e mais nada da empresa.
+
+O administrador cadastra e edita filiais. Para aparecer no mapa, a filial precisa de latitude e longitude: no Google Maps, toque e segure no endereço e copie os dois números.
+
+Quem trabalha em uma filial só vê as ordens dela. Quem está em "Todas as filiais" escolhe no alto da tela qual quer ver.
+
+## 9. Equipe e permissões
+
+Só o administrador abre **Equipe**. Ele cria o acesso, define a senha inicial e entrega em particular.
+
+![Criar o acesso de uma pessoa](assets/guide/equipe.png)
+
+| Pode | Administrador | Técnico | Atendente |
+|---|---|---|---|
+| Abrir ordem, cadastrar cliente e aparelho | sim | não | sim |
+| Escolher o técnico, a data e a prioridade | sim | não | sim |
+| Diagnóstico, orçamento e reparo | sim | só nas ordens dele | não |
+| Registrar a resposta do cliente | sim | não | não |
+| Entregar e abrir retorno em garantia | sim | não | sim |
+| Cancelar uma ordem | sim | não | não |
+| Cadastrar filiais e equipe | sim | não | não |
+
+**Tirar acesso** bloqueia a pessoa e guarda tudo o que ela fez. Dá para devolver depois.
+
+## 10. Fia, a assistente
+
+Toque em **Fia** e pergunte com as suas palavras: "quais ordens estão atrasadas?", "como funciona o retorno em garantia?". Ela procura nos dados que **você** pode ver e neste guia. Ela não muda nada no sistema. Confira antes de decidir.
+
+![Fia respondendo quais ordens estão atrasadas](assets/guide/fia.png)
+
+No painel, "Pedir uma leitura" resume os números do mês em poucas frases.
+
+## 11. No celular
+
+Tudo funciona no celular. O menu fica embaixo, perto do dedo, e as listas viram cartões.
+
+| Painel | Ordens |
+|---|---|
+| ![Painel no celular](assets/guide/cel-painel.png) | ![Lista de ordens no celular](assets/guide/cel-ordens.png) |
+
+## 12. Dúvidas comuns
+
+### O cliente perdeu o link. E agora?
+
+Abra a ordem e toque em "Copiar link" ou "Mandar pelo WhatsApp". O link é o mesmo até vencer.
+
+### Errei o valor depois de enviar o orçamento. Dá para corrigir?
+
+Não dá para mudar um orçamento enviado. Combine com o cliente que ele recuse, ou o administrador registra a recusa. Depois faça a nova versão, que já vem com os itens.
+
+### Quem pode cancelar uma ordem?
+
+Só o administrador, em "Mais opções", contando o motivo.
+
+### Posso cancelar uma ordem entregue?
+
+Não. A entrega encerra a ordem. Se o aparelho voltar, use o retorno em garantia.
+
+### Por que não vejo o botão que o colega vê?
+
+Cada perfil vê o que pode fazer, e cada etapa tem as suas ações. Veja a tabela da seção 9.
+
+### Esqueci minha senha.
+
+O OFIX ainda não troca a senha pela tela. Peça ao administrador. Por enquanto, a saída é ele criar um acesso novo, com outro e-mail.
+
+### O cliente recebe aviso quando o aparelho fica pronto?
+
+Ainda não. A equipe avisa pelo telefone ou WhatsApp.
+
+### Dá para apagar uma ordem?
+
+Não. Ela pode ser cancelada, com o motivo, e o histórico continua guardado.
+
+### Duas pessoas mexeram na mesma ordem ao mesmo tempo.
+
+Vale a primeira. A segunda recebe um aviso e vê a etapa atual.
+
+### Como cadastro uma filial?
+
+O administrador abre **Filiais** e toca em "Nova filial". Com latitude e longitude ela aparece no mapa. Sem elas, só na lista.
+
+### O link do mapa caiu em mãos erradas.
+
+Ele só mostra os endereços e telefones das filiais. Se quiser trocar mesmo assim, quem cuida da instalação gera outro, e o antigo para de funcionar.
+
+## 13. Palavras do sistema
+
+| Palavra | Quer dizer |
+|---|---|
+| OS ou ordem | O registro de um aparelho, da chegada à entrega |
+| Diagnóstico | O que o técnico encontrou |
+| Orçamento | Peças e mão de obra com o valor, para o cliente responder |
+| Versão | Cada orçamento feito para a mesma ordem |
+| Retorno em garantia | Ordem nova, ligada à antiga, com a mão de obra sem custo |
+| Filial | Uma das lojas da empresa |
 
 ---
 
@@ -393,7 +284,7 @@ uma transição: cria uma OS filha vinculada e a original permanece DELIVERED.
 ## Regras de transição e domínio
 
 - **RN-01 — Transição fora do mapa → 422.** Ex.: `DELIVER` numa OS
-  `IN_DIAGNOSIS` responde `422 { details: { code: "RN-01" } }`. O teste cobre o
+  `IN_DIAGNOSIS` responde `422 { "error": { "code": "TRANSITION_NOT_ALLOWED", "rule": "RN-01" } }`. O teste cobre o
   produto cartesiano completo status × ação (72 combinações).
 - **RN-02 — Diagnóstico exige técnico.** `START_DIAGNOSIS` sem
   `assignedTechnicianId` → 422 RN-02. Atribua antes com `POST /orders/:id/assign`.
@@ -408,7 +299,7 @@ uma transição: cria uma OS filha vinculada e a original permanece DELIVERED.
   como EXPIRED: avaliação lazy ao acessar (link público, criação de nova versão,
   transições) + varredura no boot e diária às 03h, com evento `QUOTE_EXPIRED`
   (actor SYSTEM). A OS permanece QUOTE_SENT e uma versão N+1 pode ser criada e
-  enviada. Link expirado na rota pública → 410 Gone com mensagem amigável.
+  enviada. A versão N+1 começa com os itens da anterior, para ajustar em vez de refazer. Link expirado na rota pública → 410 Gone com mensagem amigável.
 - **RN-06 — Entrega.** `DELIVER` grava `deliveredAt = now` e
   `warrantyUntil = deliveredAt + 90 dias`. Ex.: entregue em 10/06 → garantia
   até 08/09.
@@ -417,7 +308,7 @@ uma transição: cria uma OS filha vinculada e a original permanece DELIVERED.
   mesma filial/cliente/equipamento, prioridade mínima HIGH (URGENT é
   preservada), status RECEIVED. Mão de obra dos mesmos serviços não é
   recobrável — a quote da OS de garantia nasce com os itens LABOR da quote
-  aprovada original zerados e prefixados com "Garantia — " (referência).
+  aprovada original zerados e prefixados com "Garantia: " (referência).
 - **RN-08 — Cancelamento.** Exige motivo ≥ 10 caracteres, é terminal e proibido
   a partir de DELIVERED (que só sai via garantia).
 - **RN-09 — Auditoria transacional.** Toda transição grava `OrderEvent` na
@@ -445,22 +336,19 @@ uma transição: cria uma OS filha vinculada e a original permanece DELIVERED.
 
 ## Matriz de permissões
 
-Aplicada em dois níveis: `@Roles()` na rota e regras por ação no service de
-transições (técnico só opera OS atribuídas a si). Testada de forma tabular
-(`test.each`, 31 linhas) em
-[`permissions-matrix.integration.spec.ts`](../apps/api/src/modules/orders/permissions-matrix.integration.spec.ts).
+Aplicada em dois níveis: `@Allow()` na rota e regras por ação no caso de uso (técnico só opera OS atribuídas a si). Testada linha a linha em [`permissions-matrix.spec.ts`](../apps/api/test/permissions-matrix.spec.ts).
 
-| Ação                                                     | ADMIN | TECHNICIAN                | ATTENDANT                              |
-| -------------------------------------------------------- | ----- | ------------------------- | -------------------------------------- |
-| Criar OS / cliente / equipamento                         | ✓     | —                         | ✓                                      |
-| Atribuir técnico                                         | ✓     | —                         | ✓                                      |
-| START_DIAGNOSIS / SEND_QUOTE / START_REPAIR / MARK_READY | ✓     | ✓ (só OS atribuídas a si) | —                                      |
-| APPROVE/REJECT presencial                                | ✓     | —                         | —                                      |
-| DELIVER                                                  | ✓     | —                         | ✓                                      |
-| CANCEL                                                   | ✓     | —                         | —                                      |
-| REOPEN_WARRANTY                                          | ✓     | —                         | ✓                                      |
-| Gerenciar usuários do tenant                             | ✓     | —                         | —                                      |
-| Dashboard agregado (Fase 7)                              | ✓     | ✗ (apenas suas OS)        | ✓ (sua filial; todas se branchId null) |
+| Ação | ADMIN | TECHNICIAN | ATTENDANT |
+|---|---|---|---|
+| Criar OS / cliente / equipamento | ✓ | — | ✓ |
+| Atribuir técnico | ✓ | — | ✓ |
+| START_DIAGNOSIS / SEND_QUOTE / START_REPAIR / MARK_READY | ✓ | ✓ (só OS atribuídas a si) | — |
+| APPROVE/REJECT presencial | ✓ | — | — |
+| DELIVER | ✓ | — | ✓ |
+| CANCEL | ✓ | — | — |
+| REOPEN_WARRANTY | ✓ | — | ✓ |
+| Gerenciar usuários do tenant | ✓ | — | — |
+| Dashboard agregado (Fase 7) | ✓ | ✗ (apenas suas OS) | ✓ (sua filial; todas se branchId null) |
 
 Campos editáveis da OS por papel (PATCH): ADMIN edita tudo; ATTENDANT edita
 `reportedIssue`/`priority`/`promisedAt` (nunca o diagnóstico); TECHNICIAN edita
@@ -468,12 +356,18 @@ somente `technicalDiagnosis` de OS atribuídas a si. Por estado: defeito
 relatado e diagnóstico congelam após `QUOTE_SENT` (são a base do que o cliente
 aprovou); prioridade e prazo seguem editáveis até estado terminal.
 
-## Definições do dashboard (Fase 7, documentadas desde já)
+## Definições do painel
 
 - **Receita** = soma das quotes APPROVED de OS DELIVERED no período (pela
   `deliveredAt`).
 - **Tempo médio de reparo** = média de `deliveredAt - createdAt`.
 - **OS atrasada** = `promisedAt < now` e status não-terminal.
+- **Taxa de aprovação** = aprovados dividido por respondidos no período. Sem respostas, não há taxa.
+- O painel do site compara os **últimos 30 dias** com os 30 anteriores. O mês da comparação entre filiais e do gráfico segue o fuso `SHOP_TIMEZONE`.
+
+## Mudanças ao mesmo tempo
+
+A mudança de status só grava se a OS ainda estiver na etapa que foi lida. Em dois cliques juntos, um vale e o outro recebe `ORDER_CHANGED` (409), com a tela já atualizada.
 
 ---
 
@@ -523,9 +417,9 @@ sequenceDiagram
 
     T->>API: POST /quotes/{id}/send (SEND_QUOTE)
     API->>API: quote -> SENT, token novo, validade 7 dias (RN-03)
-    T->>C: envia o link por WhatsApp/SMS
+    T->>C: abre o WhatsApp com a mensagem pronta e envia
     C->>W: abre /q/{token} (sem login)
-    W->>API: GET /public/quotes/{token}
+    W->>API: GET /public/quotes/{token} (pelo servidor do site)
     API-->>W: empresa, OS resumida, itens, total, validade
     C->>W: toca em "Aprovar orçamento"
     W->>API: POST /public/quotes/{token}/approve
@@ -544,4 +438,43 @@ flowchart TD
     C -->|prazo vencido| E[422 com a data limite\nabre-se OS normal, cobrável]
     D --> F[Orçamento da filha nasce com a\nmão de obra original ZERADA\npeças podem ser cobradas]
     B -->|90 dias se passam| G[Garantia encerra\nOS original permanece DELIVERED]
+```
+
+## Sessão no servidor do site (ADR-016)
+
+```mermaid
+sequenceDiagram
+    actor P as Pessoa
+    participant N as Site (Next.js)
+    participant API as API OFIX
+
+    P->>N: e-mail e senha
+    N->>API: POST /auth/login
+    API-->>N: accessToken e refreshToken
+    N-->>P: dois cookies httpOnly, sem token na página
+    P->>N: abre uma tela
+    alt token perto de vencer
+        N->>API: POST /auth/refresh (proxy.ts)
+        API-->>N: par novo, o antigo vale por mais 30 s
+    end
+    N->>API: lê os dados com Bearer
+    N-->>P: página pronta
+```
+
+## Como a tela decide o próximo passo
+
+A função [`guide`](../apps/web/src/features/orders/model/next-step.ts) usa a mesma máquina de estados da API. Ela devolve um passo, de quem é a vez e, se houver, a ação do botão.
+
+```mermaid
+flowchart LR
+    A[Recebida] --> B{Tem técnico?}
+    B -- não --> C[Escolher técnico]
+    B -- sim --> D[Começar diagnóstico]
+    D --> E{Diagnóstico escrito?}
+    E -- não --> F[Escrever]
+    E -- sim --> G[Montar e enviar orçamento]
+    G --> H{Resposta}
+    H -- sim --> I[Reparo, pronto, entrega]
+    H -- não ou venceu --> J[Nova versão]
+    J --> G
 ```
