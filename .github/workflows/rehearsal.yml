@@ -1,0 +1,73 @@
+name: Rehearsal
+on:
+  push:
+    branches: [ci/upgrade-and-rollback-rehearsal]
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_USER: ofix, POSTGRES_PASSWORD: ofix, POSTGRES_DB: ofix }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U ofix" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ofix:ofix@localhost:5432/ofix
+      JWT_SECRET: only-for-tests-with-at-least-32-characters
+      WEB_PROXY_SECRET: only-for-tests-another-with-32-characters
+      CORS_ORIGIN: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: v2 }
+      - uses: actions/checkout@v4
+        with: { path: v1, ref: main }
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: v2/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: v1 as Render builds it
+        working-directory: v1
+        run: PUPPETEER_SKIP_DOWNLOAD=true pnpm install --frozen-lockfile && pnpm --filter @ofix/api db:generate && pnpm --filter @ofix/shared build && pnpm --filter @ofix/api build
+      - name: v1 creates and fills the database
+        working-directory: v1
+        run: pnpm --filter @ofix/api db:deploy && pnpm db:seed
+      - name: v2 with the new command of Render
+        working-directory: v2
+        run: pnpm install --frozen-lockfile && pnpm turbo run build --filter=@ofix/api
+      - name: v2 starts over the data of v1, with the real migration
+        working-directory: v2
+        run: |
+          (pnpm --filter @ofix/api start:prod > /tmp/v2.log 2>&1 &)
+          for i in $(seq 40); do curl -sf localhost:3001/api/v1/health && break; sleep 1; done
+          cat > /tmp/check.mjs <<'JS'
+          const base = 'http://localhost:3001/api/v1'
+          const call = async (path, options = {}) => {
+            const response = await fetch(base + path, options)
+            return [response.status, await response.json()]
+          }
+          const body = JSON.stringify({ email: 'admin@tecnorte.dev', password: 'ofix-demo-123' })
+          const [status, login] = await call('/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body })
+          if (status !== 200) throw new Error(`login ${status}`)
+          const [, orders] = await call('/orders?perPage=100', { headers: { authorization: `Bearer ${login.accessToken}` } })
+          console.log('The password of v1 works. Orders:', orders.meta.total)
+          if (!orders.meta.total) process.exit(1)
+          JS
+          node /tmp/check.mjs
+          kill $(lsof -ti:3001); tail -4 /tmp/v2.log
+      - name: v1 goes back over the database of v2
+        working-directory: v1
+        run: |
+          (pnpm --filter @ofix/api start:prod > /tmp/v1.log 2>&1 &)
+          for i in $(seq 40); do curl -sf localhost:3001/api/v1/health && break; sleep 1; done
+          tail -15 /tmp/v1.log
+          curl -sf localhost:3001/api/v1/health
+          kill $(lsof -ti:3001)
+      - name: The six flows of v1 over the database of v2
+        working-directory: v1
+        run: |
+          pnpm --filter @ofix/web build
+          pnpm exec playwright install --with-deps chromium
+          E2E_DATABASE_URL=$DATABASE_URL pnpm test:e2e
