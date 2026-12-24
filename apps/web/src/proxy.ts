@@ -4,17 +4,22 @@ import { ACCESS, endsSoon, REFRESH, type Tokens, writeTokens } from './shared/se
 
 const tokens = z.object({ accessToken: z.string(), refreshToken: z.string() })
 
-async function renew(refreshToken: string): Promise<Tokens | null> {
+/** The API may be asleep, and waking it takes most of a minute. */
+const WAKE_UP_MS = 55_000
+
+/** New tokens, "refused" when the session is over, or "unknown" when nobody could say. */
+async function renew(refreshToken: string): Promise<Tokens | 'refused' | 'unknown'> {
   try {
     const response = await fetch(`${process.env.API_URL}/auth/refresh`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ refreshToken }),
-      signal: AbortSignal.timeout(8_000),
+      signal: AbortSignal.timeout(WAKE_UP_MS),
     })
-    return response.ok ? tokens.parse(await response.json()) : null
+    if (response.ok) return tokens.parse(await response.json())
+    return response.status === 401 || response.status === 422 ? 'refused' : 'unknown'
   } catch {
-    return null
+    return 'unknown'
   }
 }
 
@@ -24,8 +29,10 @@ export async function proxy(request: NextRequest) {
   const refresh = request.cookies.get(REFRESH)?.value
   if (access && !endsSoon(access)) return NextResponse.next()
 
-  const renewed = refresh ? await renew(refresh) : null
-  if (!renewed) {
+  const renewed = refresh ? await renew(refresh) : 'refused'
+  // Without an answer the session stays. The page says that the server is out and offers to try again.
+  if (renewed === 'unknown') return NextResponse.next()
+  if (renewed === 'refused') {
     const { pathname, search } = request.nextUrl
     const login = new URL('/login', request.url)
     if (pathname !== '/') login.searchParams.set('next', `${pathname}${search}`)

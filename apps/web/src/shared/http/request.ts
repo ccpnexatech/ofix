@@ -16,7 +16,8 @@ export interface Failure {
 }
 export type Result<Data = null> = { ok: true; data: Data } | Failure
 
-const TIMEOUT_MS = 10_000
+/** Long, because the first request of the day may find the API asleep. */
+const TIMEOUT_MS = 55_000
 const refusal = z.object({
   error: z.object({
     code: z.string(),
