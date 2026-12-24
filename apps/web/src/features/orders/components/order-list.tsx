@@ -23,14 +23,14 @@ export function OrderList({ orders, text, now, showCustomer = true }: Props) {
   return (
     <ul
       data-tour="order-list"
-      className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface"
+      className="@container divide-y divide-line overflow-hidden rounded-card border border-line bg-surface"
     >
       {orders.map((order) => (
         <li
           key={order.id}
-          className="relative grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 p-5 transition-colors hover:bg-page sm:px-6 md:grid-cols-[minmax(0,1fr)_12rem_7rem_13rem]"
+          className="relative grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 p-5 transition-colors hover:bg-page sm:px-6 @3xl:grid-cols-[minmax(0,1fr)_12rem_7rem_13rem]"
         >
-          <div className="col-span-full min-w-0 md:col-span-1">
+          <div className="col-span-full min-w-0 @3xl:col-span-1">
             <Link
               href={`/orders/${order.id}`}
               className="font-semibold after:absolute after:inset-0"
@@ -45,7 +45,7 @@ export function OrderList({ orders, text, now, showCustomer = true }: Props) {
           <div>
             <StatusTag status={order.status} text={text} />
           </div>
-          <div className="order-last col-span-full md:order-none md:col-span-1">
+          <div className="order-last col-span-full @3xl:order-none @3xl:col-span-1">
             <TrailMark status={order.status} />
           </div>
           <Due order={order} text={text} now={now} />

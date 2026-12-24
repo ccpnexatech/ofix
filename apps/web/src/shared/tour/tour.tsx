@@ -155,7 +155,6 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
                     {t('action.back')}
                   </Button>
                 ) : null}
-                {/* biome-ignore lint/a11y/noAutofocus: the dialog has just opened, and this is its next step */}
                 <Button autoFocus onClick={next}>
                   {t(last ? 'tour.done' : 'action.next')}
                 </Button>

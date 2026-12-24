@@ -12,7 +12,7 @@ export function StatusTag({ status, text }: { status: OrderStatus; text: Text })
 export function TrailMark({ status }: { status: OrderStatus }) {
   const { done } = POSITION[status]
   return (
-    <span aria-hidden="true" className="flex w-full gap-1 md:w-24">
+    <span aria-hidden="true" className="flex w-full gap-1 @3xl:w-24">
       {STAGES.map((stage, index) => (
         <span
           key={stage}
