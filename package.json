@@ -32,6 +32,7 @@
     "assistant:context:check": "tsx scripts/build-assistant-context.ts --check"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.12",
     "@playwright/test": "^1.60.0",
     "@types/node": "^22.20.8",

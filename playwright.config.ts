@@ -7,7 +7,7 @@ const DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://ofix:ofix@localho
 const JWT_SECRET = 'only-for-tests-with-at-least-32-characters'
 const WEB_PROXY_SECRET = 'only-for-tests-another-with-32-characters'
 
-const phone = ['**/public-*.spec.ts', '**/tour-*.spec.ts']
+const phone = ['**/public-*.spec.ts', '**/tour-*.spec.ts', '**/contexts.spec.ts']
 
 export default defineConfig({
   testDir: './e2e',
