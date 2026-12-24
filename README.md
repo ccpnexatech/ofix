@@ -85,7 +85,7 @@ Publicação, variáveis e a passagem da versão 1 para a 2: [docs/setup.md](doc
 
 ```bash
 pnpm check                     # formato, tipos, camadas, testes e build
-pnpm build && pnpm test:e2e    # seis fluxos, no computador e no celular
+pnpm build && pnpm test:e2e    # os fluxos de cada pessoa, no computador e no celular
 ```
 
 São mais de 560 testes de regra, API e tela. Entre eles: isolamento entre empresas em todos os endpoints, contraste das seis cores nos dois modos e as mesmas frases nos três idiomas.
@@ -96,6 +96,7 @@ São mais de 560 testes de regra, API e tela. Entre eles: isolamento entre empre
 |---|---|
 | Usar | [Guia de uso, com imagens](docs/user-guide.md) |
 | Instalar e publicar | [Setup](docs/setup.md) e [scripts](docs/scripts.md) |
+| Conferir | [Casos de teste, por pessoa e situação](docs/test-cases.md) |
 | Entender as regras | [Regras de negócio](docs/business-rules.md) e [fluxos](docs/flows.md) |
 | Integrar | [Referência da API](docs/api-reference.md) |
 | Mexer no banco | [Banco de dados](docs/database.md) |

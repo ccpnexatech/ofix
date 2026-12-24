@@ -62,16 +62,24 @@ No plano gratuito, o Render dorme depois de 15 minutos sem uso. A primeira visit
 
 ## Passar da versão 1 para a 2
 
-**Nesta ordem**, porque a versão 2 muda o formato dos erros e os nomes das variáveis:
+**O merge na `main` publica sozinho**, no Render e na Vercel. Por isso, prepare tudo antes dele:
 
-1. Faça uma cópia do banco. No Neon, crie um branch.
-2. Rode a [consulta de conferência](database.md#antes-de-migrar-uma-base-que-já-existe). Tudo precisa dar zero.
-3. **Render:** acrescente `WEB_PROXY_SECRET` e troque os comandos, se o serviço foi criado à mão:
+1. **Cópia do banco.** No Neon, crie um branch a partir da base atual.
+2. **Conferência.** Rode a [consulta](database.md#antes-de-migrar-uma-base-que-já-existe). Tudo precisa dar zero.
+3. **Render:** crie `WEB_PROXY_SECRET` e troque os comandos, se o serviço foi criado à mão:
    - Build: `corepack enable && pnpm install --frozen-lockfile && pnpm turbo run build --filter=@ofix/api`
    - Start: `pnpm --filter @ofix/api start:prod`
-   - `CORS_ORIGIN` e `DISABLE_ERD` não são mais usados.
-4. **Vercel:** acrescente `API_URL` (com `/api/v1` no final), `WEB_PROXY_SECRET` e `SITE_URL`. `API_ORIGIN` não é mais usado.
-5. Publique a API e depois o site.
-6. Todos entram de novo uma vez. Os links de orçamento e de mapa continuam os mesmos.
+4. **Vercel:** crie `API_URL` (com `/api/v1` no final), `WEB_PROXY_SECRET` (o mesmo valor) e `SITE_URL`.
+5. **Merge.** Por alguns minutos, o site novo pode abrir antes da API nova e mostrar "Não conseguimos abrir esta página".
+6. **Depois:** siga os casos D01 a D10 de [test-cases.md](test-cases.md#depois-de-publicar). Todos entram de novo uma vez. Os links de orçamento e de mapa continuam os mesmos.
+7. **Limpeza**, quando estiver tudo certo: apague `CORS_ORIGIN`, `DISABLE_ERD`, `PUPPETEER_SKIP_DOWNLOAD` e `API_ORIGIN`.
 
-Para voltar atrás, publique a versão anterior e restaure a cópia do banco: a versão 1 também funciona com as regras novas do banco, mas isso não foi testado.
+### Voltar atrás
+
+A versão 1 funciona no banco da versão 2, conferido em ensaio (P08). Não é preciso restaurar o banco:
+
+1. **Vercel:** Instant Rollback para a publicação anterior. `API_ORIGIN` precisa continuar lá, por isso a limpeza fica para o fim.
+2. **Render:** volte o comando de build antigo e publique o commit anterior:
+   `corepack enable && pnpm install --frozen-lockfile && pnpm --filter @ofix/api db:generate && pnpm --filter @ofix/shared build && pnpm --filter @ofix/api build`
+
+O branch do Neon serve se os dados forem estragados por outro motivo.
