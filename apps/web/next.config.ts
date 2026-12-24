@@ -1,9 +1,25 @@
-import type { NextConfig } from 'next';
+import type { NextConfig } from 'next'
+
+const securityHeaders = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+]
+
+/** The link is the key of these pages, so it never leaves in a header nor enters a search engine. */
+const privateLink = [
+  { key: 'Referrer-Policy', value: 'no-referrer' },
+  { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+]
 
 const nextConfig: NextConfig = {
-  reactStrictMode: true,
-  // The same-origin proxy to the API lives in app/api/v1/[...path]/route.ts
-  // (runtime, not build-time — see the comment there).
-};
+  poweredByHeader: false,
+  headers: async () => [
+    { source: '/:path*', headers: securityHeaders },
+    { source: '/q/:token', headers: privateLink },
+    { source: '/m/:token', headers: privateLink },
+  ],
+}
 
-export default nextConfig;
+export default nextConfig

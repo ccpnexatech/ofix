@@ -1,39 +1,39 @@
-import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono, Sora } from 'next/font/google';
-import type { ReactNode } from 'react';
+import '@fontsource-variable/inter'
+import '@fontsource-variable/plus-jakarta-sans'
+import { APP_NAME } from '@ofix/shared'
+import type { Metadata } from 'next'
+import { DEFAULT_THEME } from '@/shared/preferences/options'
+import { readPreferences } from '@/shared/preferences/read'
+import { messagesFor, readText } from '@/shared/text/server'
+import { TextProvider } from '@/shared/text/text-provider'
+import { ToastProvider } from '@/shared/ui/toast'
+import './globals.css'
 
-import './globals.css';
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await readText()
+  return {
+    metadataBase: new URL(process.env.SITE_URL ?? 'http://localhost:3000'),
+    title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
+    description: t('app.description'),
+  }
+}
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
-const sora = Sora({ subsets: ['latin'], variable: '--font-sora', display: 'swap' });
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  variable: '--font-jetbrains-mono',
-  display: 'swap',
-});
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
+  const [{ locale, theme, mode }, { t }] = await Promise.all([readPreferences(), readText()])
 
-export const metadata: Metadata = {
-  title: 'OFIX',
-  description: 'Gestão de ordens de serviço para assistências técnicas',
-};
-
-/**
- * Runs before paint: applies the persisted theme (cookie) or the system
- * preference on first visit — no flash of wrong theme (spec 007).
- */
-const themeInitScript = `(function(){try{var m=document.cookie.match(/(?:^|; )ofix-theme=(dark|light)/);var t=m?m[1]:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();`;
-
-export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="pt-BR"
-      suppressHydrationWarning
-      className={`${inter.variable} ${sora.variable} ${jetbrainsMono.variable}`}
-    >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
-      <body>{children}</body>
+    <html lang={locale} data-mode={mode} data-color={theme ?? DEFAULT_THEME}>
+      <body>
+        <TextProvider locale={locale} messages={await messagesFor(locale)}>
+          <a
+            href="#content"
+            className="sr-only z-50 rounded-control bg-action px-4 py-3 text-on-action focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+          >
+            {t('action.skip')}
+          </a>
+          <ToastProvider>{children}</ToastProvider>
+        </TextProvider>
+      </body>
     </html>
-  );
+  )
 }
