@@ -1,240 +1,117 @@
-import type { PublicQuoteResponse } from '@ofix/shared';
-import { CheckCircle2, Clock, MapPin, Phone, XCircle } from 'lucide-react';
-import { revalidatePath } from 'next/cache';
+import type { OrderStatus, PublicQuoteResponse } from '@ofix/shared'
+import { APP_NAME } from '@ofix/shared'
+import type { Metadata } from 'next'
+import type { Text } from '@/design/text'
+import { readQuote } from '@/features/public-quote/api'
+import { AnswerQuote } from '@/features/public-quote/components/answer-quote'
+import { QuoteItems } from '@/shared/orders/quote-items'
+import { TrailLine } from '@/shared/orders/trail-line'
+import { readText } from '@/shared/text/server'
+import { CARD } from '@/shared/ui/card'
+import { Icon } from '@/shared/ui/icon'
+import { LocalTime } from '@/shared/ui/local-time'
+import { PublicFrame } from '@/shared/ui/public-frame'
 
-import { Logo } from '../../../design-system/logo';
-
-// Public quote page (spec 006): the project's storefront. Mobile-first,
-// Server Component + form actions — zero client-side JS beyond what Next ships.
-
-const API_ORIGIN = process.env.API_ORIGIN ?? 'http://localhost:3001';
-
-type QuoteState =
-  | { kind: 'ok'; quote: PublicQuoteResponse }
-  | { kind: 'expired' }
-  | { kind: 'not-found' };
-
-async function fetchQuote(token: string): Promise<QuoteState> {
-  const response = await fetch(`${API_ORIGIN}/api/v1/public/quotes/${encodeURIComponent(token)}`, {
-    cache: 'no-store',
-  });
-  if (response.status === 410) {
-    return { kind: 'expired' };
-  }
-  if (!response.ok) {
-    return { kind: 'not-found' };
-  }
-  return { kind: 'ok', quote: (await response.json()) as PublicQuoteResponse };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await readText()
+  return { title: t('quote.title') }
 }
 
-function formatCents(cents: number): string {
-  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
-    cents / 100,
-  );
+/** Where the device is on the trail, according to the answer of the customer. */
+const STEP: Partial<Record<PublicQuoteResponse['quote']['status'], OrderStatus>> = {
+  SENT: 'QUOTE_SENT',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col gap-4 bg-surface px-4 py-6">
-      {children}
-      <footer className="mt-auto flex items-center justify-center gap-2 pt-6 text-xs text-text-faint">
-        atendimento digital por <Logo className="h-4 text-text-muted" />
-      </footer>
-    </main>
-  );
-}
+export default async function PublicQuotePage({ params }: PageProps<'/q/[token]'>) {
+  const { token } = await params
+  const [result, text] = await Promise.all([readQuote(token), readText()])
+  const { t } = text
 
-function Notice({
-  icon,
-  title,
-  description,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface-raised p-8 text-center shadow-sm">
-      {icon}
-      <h1 className="font-display text-lg font-semibold text-text">{title}</h1>
-      <p className="text-sm text-text-muted">{description}</p>
-    </div>
-  );
-}
-
-export default async function PublicQuotePage({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}) {
-  const { token } = await params;
-  const state = await fetchQuote(token);
-
-  async function approve() {
-    'use server';
-    await fetch(`${API_ORIGIN}/api/v1/public/quotes/${encodeURIComponent(token)}/approve`, {
-      method: 'POST',
-    });
-    revalidatePath(`/q/${token}`);
-  }
-
-  async function reject(formData: FormData) {
-    'use server';
-    const reason = formData.get('reason');
-    await fetch(`${API_ORIGIN}/api/v1/public/quotes/${encodeURIComponent(token)}/reject`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reason: typeof reason === 'string' ? reason : '' }),
-    });
-    revalidatePath(`/q/${token}`);
-  }
-
-  if (state.kind === 'not-found') {
+  if (!result.ok) {
+    const gone = result.code === 'QUOTE_EXPIRED' || result.code === 'QUOTE_SUPERSEDED'
     return (
-      <Shell>
-        <Notice
-          icon={<XCircle aria-hidden className="h-10 w-10 text-text-faint" />}
-          title="Orçamento não encontrado"
-          description="Confira o link recebido ou entre em contato com a assistência."
-        />
-      </Shell>
-    );
-  }
-
-  if (state.kind === 'expired') {
-    return (
-      <Shell>
-        <Notice
-          icon={<Clock aria-hidden className="h-10 w-10 text-warning" />}
-          title="Este orçamento expirou"
-          description="O prazo de validade passou. Peça um novo orçamento à assistência — ela pode reenviar o link em segundos."
-        />
-      </Shell>
-    );
-  }
-
-  const { company, order, quote } = state.quote;
-  const decided = quote.status === 'APPROVED' || quote.status === 'REJECTED';
-  const expiresAt = quote.tokenExpiresAt
-    ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' }).format(
-        new Date(quote.tokenExpiresAt),
-      )
-    : null;
-
-  return (
-    <Shell>
-      <header className="flex flex-col gap-1 rounded-lg border border-border bg-surface-raised p-4 shadow-sm">
-        <h1 className="font-display text-lg font-semibold text-text">{company.name}</h1>
-        <p className="flex items-center gap-1.5 text-sm text-text-muted">
-          <MapPin aria-hidden className="h-3.5 w-3.5" />
-          {company.branch.name} — {company.branch.city}/{company.branch.state}
-        </p>
-        {company.branch.phone && (
-          <a
-            href={`tel:${company.branch.phone.replace(/\D/g, '')}`}
-            className="flex items-center gap-1.5 text-sm text-brand-600"
-          >
-            <Phone aria-hidden className="h-3.5 w-3.5" />
-            {company.branch.phone}
-          </a>
-        )}
-      </header>
-
-      <section className="rounded-lg border border-border bg-surface-raised p-4 shadow-sm">
-        <p className="text-xs font-medium tracking-wide text-text-faint uppercase">
-          Ordem de serviço
-        </p>
-        <p className="font-mono text-sm font-semibold text-text">{order.code}</p>
-        <p className="mt-1 text-sm text-text">{order.equipment}</p>
-        <p className="text-sm text-text-muted">“{order.reportedIssue}”</p>
-      </section>
-
-      <section className="rounded-lg border border-border bg-surface-raised p-4 shadow-sm">
-        <h2 className="mb-2 font-display text-base font-semibold text-text">
-          Orçamento <span className="text-text-faint">v{quote.version}</span>
-        </h2>
-        <ul className="divide-y divide-border text-sm">
-          {quote.items.map((item, index) => (
-            <li key={index} className="flex items-start justify-between gap-3 py-2">
-              <span>
-                {item.description}
-                <span className="block text-xs text-text-faint">
-                  {item.kind === 'LABOR' ? 'mão de obra' : 'peça'} × {item.quantity}
-                </span>
-              </span>
-              <span data-numeric className="shrink-0 text-text">
-                {formatCents(item.subtotalCents)}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-2 flex items-center justify-between border-t-2 border-border pt-3">
-          <span className="text-sm font-medium text-text-muted">Total</span>
-          <span data-numeric className="font-display text-xl font-bold text-text">
-            {formatCents(quote.totalCents)}
-          </span>
+      <PublicFrame name={APP_NAME}>
+        <div className="py-10">
+          <Icon name={gone ? 'clock' : 'alert'} className="size-10 text-muted" />
+          <h1 className="mt-5 font-semibold text-2xl">
+            {t(gone ? 'public.gone' : 'public.missing')}
+          </h1>
+          <p className="mt-3 text-muted">{result.message}</p>
         </div>
-        {expiresAt && quote.status === 'SENT' && (
-          <p className="mt-2 text-xs text-text-faint">Válido até {expiresAt}.</p>
-        )}
+      </PublicFrame>
+    )
+  }
+
+  return <Quote token={token} data={result.data} text={text} />
+}
+
+function Quote({ token, data, text }: { token: string; data: PublicQuoteResponse; text: Text }) {
+  const { t, exact } = text
+  const { company, order, quote } = data
+  const { phone } = company.branch
+  const waiting = quote.status === 'SENT'
+  const state = waiting ? 'waiting' : quote.status === 'APPROVED' ? 'approved' : 'rejected'
+
+  return (
+    <PublicFrame name={company.name}>
+      <section className="rounded-card bg-hero p-6 text-on-hero sm:p-8">
+        <h1 className="font-semibold text-2xl">{t(`public.${state}`)}</h1>
+        <p className="mt-2 mb-7 text-lg">{t(`public.${state}Hint`, { device: order.equipment })}</p>
+        <TrailLine status={STEP[quote.status] ?? 'QUOTE_SENT'} text={text} />
       </section>
 
-      {quote.status === 'APPROVED' && (
-        <Notice
-          icon={<CheckCircle2 aria-hidden className="h-10 w-10 text-success" />}
-          title="Orçamento aprovado"
-          description="A assistência já foi avisada e o reparo entrará na fila. Obrigado!"
-        />
-      )}
+      <section aria-labelledby="found" className={`mt-6 ${CARD}`}>
+        <h2 id="found" className="font-semibold text-lg">
+          {t('public.found')}
+        </h2>
+        <p className="mt-1 text-muted text-sm">{order.equipment}</p>
+        <dl className="mt-5 space-y-5">
+          <div>
+            <dt className="text-muted text-sm">{t('public.youSaid')}</dt>
+            <dd className="mt-1">{order.reportedIssue}</dd>
+          </div>
+          {order.diagnosis ? (
+            <div>
+              <dt className="text-muted text-sm">{t('public.weFound')}</dt>
+              <dd className="mt-1 whitespace-pre-line">{order.diagnosis}</dd>
+            </div>
+          ) : null}
+        </dl>
+      </section>
 
-      {quote.status === 'REJECTED' && (
-        <Notice
-          icon={<XCircle aria-hidden className="h-10 w-10 text-danger" />}
-          title="Orçamento recusado"
-          description={
-            quote.rejectionReason
-              ? `Motivo registrado: “${quote.rejectionReason}”. Se mudar de ideia, fale com a assistência.`
-              : 'Se mudar de ideia, fale com a assistência.'
-          }
-        />
-      )}
+      <section aria-labelledby="price" className={`mt-6 ${CARD}`}>
+        <h2 id="price" className="font-semibold text-lg">
+          {t('public.price', { total: exact(quote.totalCents, 'money') })}
+        </h2>
+        <div className="mt-5">
+          <QuoteItems items={quote.items} total={quote.totalCents} />
+        </div>
+        {waiting && quote.tokenExpiresAt ? (
+          <p className="mt-5 text-muted text-sm">
+            {t('quote.validUntil')} <LocalTime value={quote.tokenExpiresAt} part="date" />.
+          </p>
+        ) : null}
+        {quote.rejectionReason ? (
+          <p className="mt-5">{t('public.yourReason', { reason: quote.rejectionReason })}</p>
+        ) : null}
+      </section>
 
-      {!decided && quote.status === 'SENT' && (
-        <section className="flex flex-col gap-3">
-          <form action={approve}>
-            <button
-              type="submit"
-              className="h-12 w-full rounded-md bg-brand-500 font-display text-base font-semibold text-text-on-brand transition-colors hover:bg-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-            >
-              Aprovar orçamento
-            </button>
-          </form>
-          <details className="rounded-md border border-border bg-surface-raised p-3">
-            <summary className="cursor-pointer text-sm font-medium text-text-muted">
-              Prefiro recusar
-            </summary>
-            <form action={reject} className="mt-3 flex flex-col gap-2">
-              <label htmlFor="reason" className="text-sm font-medium text-text">
-                Conte o motivo (mínimo 5 caracteres)
-              </label>
-              <textarea
-                id="reason"
-                name="reason"
-                required
-                minLength={5}
-                rows={3}
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text"
-              />
-              <button
-                type="submit"
-                className="h-11 w-full rounded-md border border-danger font-medium text-danger transition-colors hover:bg-danger-bg"
-              >
-                Recusar orçamento
-              </button>
-            </form>
-          </details>
-        </section>
-      )}
-    </Shell>
-  );
+      <p className="mt-6 max-w-none text-muted text-sm">
+        {company.branch.name}, {company.branch.city} {company.branch.state}.{' '}
+        {t('public.code', { code: order.code })}
+      </p>
+      {phone ? (
+        <a
+          href={`tel:${phone.replaceAll(/[^\d+]/g, '')}`}
+          className="mt-1 inline-flex min-h-11 items-center gap-2 font-semibold text-action"
+        >
+          <Icon name="phone" />
+          {t('public.call', { phone })}
+        </a>
+      ) : null}
+      {waiting ? <AnswerQuote token={token} total={quote.totalCents} /> : <div className="h-10" />}
+    </PublicFrame>
+  )
 }

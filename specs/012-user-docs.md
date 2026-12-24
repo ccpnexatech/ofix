@@ -1,5 +1,11 @@
 # SPEC 012 — Documentação Completa de Uso da Ferramenta (última spec)
 
+## O que vale desde a versão 2 (Fase 13)
+
+O guia tem 13 seções, com o celular e o vocabulário das telas novas. As imagens saem de `pnpm shots`, em `docs/assets/guide`. O mapa ficou sem imagem, porque o desenho dele vem de um serviço externo.
+
+O que não está nesta lista continua como descrito abaixo.
+
 > Executada na Fase 10, DEPOIS dos E2E (Fase 9), porque consome os screenshots gerados por `pnpm shots` (spec 008). É a documentação que um dono de assistência técnica leria — e também o contexto que alimenta a assistente Fia (spec 010). Clareza absoluta, pt-BR, zero jargão técnico.
 
 ## Artefato principal: `docs/user-guide.md`

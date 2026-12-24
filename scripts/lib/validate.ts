@@ -1,30 +1,30 @@
-import { fail } from './cli';
+import { fail } from './cli'
 
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 // Deliberately loose: scripts are an operator tool, not a public form.
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function validSlug(value: string): string {
   if (!SLUG_PATTERN.test(value)) {
-    fail(`slug inválido: "${value}" (use letras minúsculas, números e hífens, ex.: tecnorte)`);
+    fail(`slug inválido: "${value}" (use letras minúsculas, números e hífens, ex.: tecnorte)`)
   }
-  return value;
+  return value
 }
 
 export function validEmail(value: string): string {
-  const normalized = value.toLowerCase();
+  const normalized = value.toLowerCase()
   if (!EMAIL_PATTERN.test(normalized)) {
-    fail(`e-mail inválido: "${value}"`);
+    fail(`e-mail inválido: "${value}"`)
   }
-  return normalized;
+  return normalized
 }
 
 export function validState(value: string): string {
-  const normalized = value.toUpperCase();
+  const normalized = value.toUpperCase()
   if (!/^[A-Z]{2}$/.test(normalized)) {
-    fail(`UF inválida: "${value}" (use a sigla de 2 letras, ex.: CE)`);
+    fail(`UF inválida: "${value}" (use a sigla de 2 letras, ex.: CE)`)
   }
-  return normalized;
+  return normalized
 }
 
 /** Validates a latitude/longitude flag; returns the string Prisma Decimal accepts. */
@@ -33,12 +33,12 @@ export function validCoordinate(
   value: string | undefined,
 ): string | undefined {
   if (value === undefined) {
-    return undefined;
+    return undefined
   }
-  const numeric = Number(value);
-  const limit = kind === 'latitude' ? 90 : 180;
+  const numeric = Number(value)
+  const limit = kind === 'latitude' ? 90 : 180
   if (Number.isNaN(numeric) || Math.abs(numeric) > limit) {
-    fail(`${kind} inválida: "${value}"`);
+    fail(`${kind} inválida: "${value}"`)
   }
-  return value;
+  return value
 }

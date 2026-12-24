@@ -1,64 +1,85 @@
-# Setup — local e produção
+# Instalar e publicar
 
-## Rodar local (5 comandos)
+## No seu computador
 
-Pré-requisitos: Node 22+, pnpm 9+, Docker.
+Você precisa de Node 22, pnpm 9 e Docker.
 
 ```bash
 pnpm install
-docker compose up -d        # postgres dev (5432) e teste (5433)
-pnpm db:migrate             # migrations + client
-pnpm db:seed                # playground demo (imprime credenciais e links públicos)
-pnpm dev                    # web em :3000, api em :3001
+docker compose up -d                       # banco de uso (5432) e de teste (5433)
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+pnpm db:migrate                            # cria as tabelas
+pnpm db:seed                               # dados de demonstração, com links e logins
+pnpm dev                                   # site em :3000, API em :3001
 ```
 
-Login: `admin@tecnorte.dev` / `ofix-demo-123` (os outros usuários saem no
-console do seed). Testes: `pnpm test` · E2E: `pnpm build && pnpm test:e2e`.
+Entre com `admin@tecnorte.dev` e `ofix-demo-123`. O seed mostra os outros logins e os links públicos.
 
-## Variáveis de ambiente
+## Conferir
 
-### apps/api (`apps/api/.env`, modelo em `.env.example`)
+| Comando | O que faz |
+|---|---|
+| `pnpm check` | formato, tipos, camadas, testes e build. É o que o CI roda |
+| `pnpm test` | só os testes. Os da API usam o banco da porta 5433 |
+| `pnpm test:e2e` | seis fluxos no computador e no celular. Antes: `pnpm build`, `pnpm db:seed` e `pnpm exec playwright install chromium` |
+| `pnpm shots` | refaz as imagens do guia de uso |
+| `pnpm db:erd` · `pnpm assistant:context` | atualizam o diagrama e o que a Fia lê |
 
-| Var | Obrigatória | Descrição |
+## Variáveis
+
+### API (`apps/api/.env`)
+
+| Nome | Precisa | Para quê |
 |---|---|---|
-| `DATABASE_URL` | ✓ | Postgres (`postgresql://ofix:ofix@localhost:5432/ofix` no dev) |
-| `JWT_SECRET` | ✓ | ≥ 32 caracteres |
-| `PORT` | — | default `3001` |
-| `CORS_ORIGIN` | — | origem do web (default `http://localhost:3000`) |
-| `ASSISTANT_MODE` | — | `local` (default, ADR-012) ou `anthropic` |
-| `ANTHROPIC_API_KEY` | só no modo anthropic | nunca exposta ao front |
-| `ASSISTANT_MODEL` | — | default `claude-sonnet-4-20250514` |
+| `DATABASE_URL` | sim | PostgreSQL |
+| `JWT_SECRET` | sim | assina a sessão, com 32 caracteres ou mais |
+| `WEB_PROXY_SECRET` | em produção | prova que o pedido veio do site ([ADR-016](adr/016-sessao-no-servidor-do-site.md)). Sem ele, o limite de login conta o IP do servidor do site, igual para todos |
+| `SHOP_TIMEZONE` | não | quando vira o dia e o mês. Padrão: `America/Fortaleza` |
+| `PORT` | não | padrão `3001` |
+| `ASSISTANT_MODE` | não | `local` (padrão, sem custo) ou `anthropic` |
+| `ANTHROPIC_API_KEY` | no modo `anthropic` | fica só no servidor |
+| `ASSISTANT_MODEL` · `ASSISTANT_EFFORT` | não | padrão `claude-opus-5-6` e `medium` |
 
-### apps/web
+### Site (`apps/web/.env.local`)
 
-| Var | Obrigatória | Descrição |
+| Nome | Precisa | Para quê |
 |---|---|---|
-| `API_ORIGIN` | em produção | origem da API (ex.: `https://ofix-api.onrender.com`); o Next faz proxy same-origin de `/api/v1/*`, então cookies funcionam sem CORS no navegador |
+| `API_URL` | sim | endereço da API com `/api/v1`. Só o servidor do site usa |
+| `WEB_PROXY_SECRET` | em produção | o mesmo valor da API |
+| `SITE_URL` | em produção | endereço público do site |
 
-## Deploy (free tier: Neon + Render + Vercel)
+Para criar um segredo: `openssl rand -base64 48`.
 
-A arquitetura já é deploy-ready: o web faz **proxy same-origin** para a API
-(rewrites do Next), então o cookie httpOnly de refresh funciona mesmo com api
-e web em domínios diferentes.
+## Publicar (Neon, Render e Vercel)
 
-1. **Neon (postgres):** crie um projeto → copie a connection string
-   (`...?sslmode=require`). As migrations rodam sozinhas no start da API.
-2. **Render (api):** New → Blueprint → aponte para este repositório (o
-   [`render.yaml`](../render.yaml) descreve o serviço). Preencha
-   `DATABASE_URL` (Neon) e `CORS_ORIGIN` (URL do Vercel, dá para ajustar
-   depois). Após o primeiro deploy: Shell do serviço → `pnpm db:seed` para o
-   playground demo (anote os links públicos impressos).
-3. **Vercel (web):** Add New Project → este repositório → **Root Directory =
-   `apps/web`** (o resto é autodetectado) → env `API_ORIGIN` = URL do Render.
-4. Volte ao Render e ajuste `CORS_ORIGIN` para a URL final do Vercel.
+1. **Neon:** crie o projeto e copie a conexão, com `sslmode=require`.
+2. **Render:** New, Blueprint, este repositório. O [`render.yaml`](../render.yaml) descreve o serviço. Preencha `DATABASE_URL` e `WEB_PROXY_SECRET`. As migrações rodam ao iniciar.
+3. **Vercel:** novo projeto, com Root Directory `apps/web`. Preencha `API_URL`, `WEB_PROXY_SECRET` e `SITE_URL`.
+4. **Dados de demonstração:** no seu computador, com a `DATABASE_URL` do Neon, rode `pnpm db:seed`. Em um sistema de verdade, use `scripts/create-tenant.ts` ([scripts.md](scripts.md)).
 
-**Cold start:** no plano free o Render hiberna após ~15 min ocioso; a
-primeira requisição pode levar ~50 s (aviso para avaliadores no README).
+No plano gratuito, o Render dorme depois de 15 minutos sem uso. A primeira visita pode levar perto de um minuto.
 
-**Instância de referência (este repositório):** web em
-`https://ofix-web.vercel.app`, API em `https://ofix-2g8f.onrender.com`,
-banco no Neon. Duas pegadinhas reais resolvidas aqui, registradas para o
-futuro: serviço Render criado manualmente precisa de `PORT=10000` e do health
-check em `/api/v1/health`; e o proxy do web é um route handler em runtime —
-rewrites do Next assam a env no build (ver comentário em
-`apps/web/src/app/api/v1/[...path]/route.ts`).
+## Passar da versão 1 para a 2
+
+**O merge na `main` publica sozinho**, no Render e na Vercel. Por isso, prepare tudo antes dele:
+
+1. **Cópia do banco.** No Neon, crie um branch a partir da base atual.
+2. **Conferência.** Rode a [consulta](database.md#antes-de-migrar-uma-base-que-já-existe). Tudo precisa dar zero.
+3. **Render:** crie `WEB_PROXY_SECRET` e troque os comandos, se o serviço foi criado à mão:
+   - Build: `corepack enable && pnpm install --frozen-lockfile && pnpm turbo run build --filter=@ofix/api`
+   - Start: `pnpm --filter @ofix/api start:prod`
+4. **Vercel:** crie `API_URL` (com `/api/v1` no final), `WEB_PROXY_SECRET` (o mesmo valor) e `SITE_URL`.
+5. **Merge.** Por alguns minutos, o site novo pode abrir antes da API nova e mostrar "Não conseguimos abrir esta página".
+6. **Depois:** siga os casos D01 a D10 de [test-cases.md](test-cases.md#depois-de-publicar). Todos entram de novo uma vez. Os links de orçamento e de mapa continuam os mesmos.
+7. **Limpeza**, quando estiver tudo certo: apague `CORS_ORIGIN`, `DISABLE_ERD`, `PUPPETEER_SKIP_DOWNLOAD` e `API_ORIGIN`.
+
+### Voltar atrás
+
+A versão 1 funciona no banco da versão 2, conferido em ensaio (P08). Não é preciso restaurar o banco:
+
+1. **Vercel:** Instant Rollback para a publicação anterior. `API_ORIGIN` precisa continuar lá, por isso a limpeza fica para o fim.
+2. **Render:** volte o comando de build antigo e publique o commit anterior:
+   `corepack enable && pnpm install --frozen-lockfile && pnpm --filter @ofix/api db:generate && pnpm --filter @ofix/shared build && pnpm --filter @ofix/api build`
+
+O branch do Neon serve se os dados forem estragados por outro motivo.

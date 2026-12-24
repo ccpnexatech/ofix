@@ -1,5 +1,9 @@
 # SPEC 007 — Design System e Identidade Visual
 
+## O que vale desde a versão 2 (Fase 13)
+
+**Esta spec foi substituída** pela base visual do nexa-skills. O que vale está em [docs/design-system.md](../docs/design-system.md): a trilha do aparelho, a paleta que nasce de uma cor, seis cores nos dois modos, três idiomas e as regras de tela. O texto abaixo é o registro da versão 1.
+
 ## Identidade OFIX
 
 Conceito: **oficina moderna** — precisão técnica com calor humano. Primária âmbar/laranja queimado sobre neutros levemente quentes. Visual limpo, denso de informação sem poluição, status sempre comunicado por cor + ícone + texto (nunca só cor).

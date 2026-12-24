@@ -42,6 +42,17 @@ Plataforma multi-tenant de gestão de ordens de serviço (OS) para assistências
 - [x] **Fase 11 — Assistente de IA:** chat flutuante com contexto dos docs + tools, e card de insights no dashboard. (Spec 010) — PR #13
 - [x] **Fase 12 — Entrega final:** deploy completo, seed demo rico, README com gif e credenciais, revisão geral. (Spec 011) — PRs #15–#18, release v1.0.0
 
+## Fase 13 — OFIX v2 no padrão nexa (ADR-015, 016 e 017)
+
+- [x] **Banco:** integridade reforçada, Prisma 7, dados de demonstração.
+- [x] **API:** módulos com domínio e casos de uso, erros com código em três idiomas.
+- [x] **Site:** todas as telas no design system nexa, três idiomas, seis cores.
+- [x] **Passo a passo:** tour em todas as telas, nos três idiomas, por papel.
+- [x] **Documentação:** técnica e guia de uso com imagens novas.
+- [x] **Prova:** testes de regra, de API e do ciclo completo no navegador.
+
+PR #24. Falta, com o Caio: publicar pelo roteiro de `docs/setup.md`.
+
 ## Ritual de Definition of Done (vale para TODA fase)
 
 1. `pnpm typecheck` ✓ · `pnpm lint` ✓ · `pnpm test` ✓ (e `pnpm test:e2e` quando aplicável).

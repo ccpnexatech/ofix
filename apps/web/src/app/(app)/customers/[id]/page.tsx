@@ -1,176 +1,97 @@
-'use client';
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { loadCustomer, loadCustomerOrders } from '@/features/customers/api'
+import { CustomerButton } from '@/features/customers/components/customer-dialog'
+import { EquipmentList } from '@/features/customers/components/equipment-list'
+import { OrderList } from '@/features/orders/components/order-list'
+import { readSession } from '@/shared/session/read'
+import { readText } from '@/shared/text/server'
+import { LinkButton } from '@/shared/ui/button'
+import { CARD, EmptyState } from '@/shared/ui/card'
+import { Icon } from '@/shared/ui/icon'
 
-import { useQuery } from '@tanstack/react-query';
-import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+export async function generateMetadata({
+  params,
+}: PageProps<'/customers/[id]'>): Promise<Metadata> {
+  const { name } = await loadCustomer((await params).id)
+  return { title: name }
+}
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  EmptyState,
-  PageHeader,
-  Skeleton,
-  StatusBadge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../../../../design-system';
-import {
-  customerKeys,
-  getCustomer,
-  listCustomerOrders,
-} from '../../../../features/customers/queries';
-import { formatDate } from '../../../../lib/format';
-
-export default function CustomerDetailPage() {
-  const params = useParams<{ id: string }>();
-  const router = useRouter();
-  const customerId = params.id;
-
-  const customer = useQuery({
-    queryKey: customerKeys.detail(customerId),
-    queryFn: () => getCustomer(customerId),
-  });
-  const orders = useQuery({
-    queryKey: customerKeys.orders(customerId),
-    queryFn: () => listCustomerOrders(customerId),
-  });
-
-  if (customer.isPending) {
-    return (
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-9 w-1/3" />
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    );
-  }
-
-  if (customer.isError) {
-    return (
-      <EmptyState
-        title="Cliente não encontrado"
-        action={
-          <Button
-            variant="secondary"
-            onClick={() => {
-              void customer.refetch();
-            }}
-          >
-            Tentar de novo
-          </Button>
-        }
-      />
-    );
-  }
-
-  const data = customer.data;
+export default async function CustomerPage({ params }: PageProps<'/customers/[id]'>) {
+  const { id } = await params
+  const [customer, { data: orders }, { user }, text] = await Promise.all([
+    loadCustomer(id),
+    loadCustomerOrders(id),
+    readSession(),
+    readText(),
+  ])
+  const { t } = text
+  const canWrite = user.role !== 'TECHNICIAN'
+  const facts = [
+    [t('customer.email'), customer.email],
+    [t('customer.document'), customer.document],
+    [t('customer.address'), customer.address],
+    [t('customer.notes'), customer.notes],
+  ].filter(([, value]) => value)
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader title={data.name} description={`Cliente desde ${formatDate(data.createdAt)}`} />
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Contato</CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm">
-            <p data-numeric className="text-text">
-              {data.phone}
-            </p>
-            <p className="text-text-muted">{data.email ?? 'sem e-mail'}</p>
-            {data.address && <p className="text-text-muted">{data.address}</p>}
-            {data.notes && <p className="mt-2 text-text-faint">{data.notes}</p>}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Equipamentos ({data.equipments.length})</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {data.equipments.length === 0 ? (
-              <p className="text-sm text-text-faint">Nenhum equipamento cadastrado.</p>
-            ) : (
-              <ul className="divide-y divide-border text-sm">
-                {data.equipments.map((equipment) => (
-                  <li key={equipment.id} className="py-1.5">
-                    <span className="font-medium text-text">
-                      {equipment.type} {equipment.brand} {equipment.model}
-                    </span>
-                    {equipment.serialNumber && (
-                      <span className="font-mono text-xs text-text-faint">
-                        {' '}
-                        · {equipment.serialNumber}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
+    <>
+      <Link
+        href="/customers"
+        className="-ml-3 inline-flex min-h-11 items-center gap-1 rounded-control px-3 text-muted transition-colors hover:text-ink"
+      >
+        <Icon name="back" />
+        {t('nav.customers')}
+      </Link>
+      <div className="mt-2 mb-6 flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <h1 className="font-semibold text-2xl">{customer.name}</h1>
+          <a
+            href={`tel:${customer.phone.replaceAll(/[^\d+]/g, '')}`}
+            className="mt-1 flex min-h-11 w-fit items-center gap-2 text-muted hover:text-ink"
+          >
+            <Icon name="phone" />
+            <span className="tabular-nums">{customer.phone}</span>
+          </a>
+        </div>
+        {canWrite ? (
+          <div className="flex flex-wrap gap-2">
+            <LinkButton icon="plus" href={`/orders/new?customerId=${customer.id}`}>
+              {t('orders.new')}
+            </LinkButton>
+            <CustomerButton customer={customer} />
+          </div>
+        ) : null}
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Histórico de OS</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {orders.isPending && <Skeleton className="h-32 w-full" />}
-          {orders.isError && (
-            <p className="text-sm text-text-faint">Não foi possível carregar o histórico.</p>
+      <div className="grid items-start gap-6 lg:grid-cols-[1.618fr_1fr]">
+        <section aria-labelledby="history" data-tour="customer-orders">
+          <h2 id="history" className="mb-4 font-semibold text-lg">
+            {t('customer.orders', { n: orders.length })}
+          </h2>
+          {orders.length > 0 ? (
+            <OrderList orders={orders} text={text} now={new Date()} showCustomer={false} />
+          ) : (
+            <EmptyState title={t('customer.noOrders')}>{t('customer.noOrdersHint')}</EmptyState>
           )}
-          {orders.isSuccess && orders.data.data.length === 0 && (
-            <p className="text-sm text-text-faint">Nenhuma OS para este cliente ainda.</p>
-          )}
-          {orders.isSuccess && orders.data.data.length > 0 && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Código</TableHead>
-                  <TableHead>Equipamento</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Aberta em</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {orders.data.data.map((order) => (
-                  <TableRow
-                    key={order.id}
-                    className="cursor-pointer"
-                    onClick={() => {
-                      router.push(`/orders/${order.id}`);
-                    }}
-                  >
-                    <TableCell className="font-mono text-xs">
-                      <Link href={`/orders/${order.id}`} className="hover:underline">
-                        {order.code}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      {order.equipment.brand} {order.equipment.model}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={order.status} />
-                    </TableCell>
-                    <TableCell className="text-text-muted">
-                      {formatDate(order.createdAt)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
+        </section>
+        <div className="space-y-6">
+          <EquipmentList
+            customerId={customer.id}
+            equipments={customer.equipments}
+            canWrite={canWrite}
+          />
+          {facts.length > 0 ? (
+            <dl className={`space-y-5 ${CARD}`}>
+              {facts.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-muted text-sm">{label}</dt>
+                  <dd className="mt-1 whitespace-pre-line break-words">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </div>
+      </div>
+    </>
+  )
 }

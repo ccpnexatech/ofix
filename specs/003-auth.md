@@ -1,5 +1,15 @@
 # SPEC 003 — Autenticação, Sessão e RBAC
 
+## O que vale desde a versão 2 (Fase 13)
+
+- A API devolve os dois tokens no corpo, e não em cookie. O site os guarda em cookies `httpOnly` ([ADR-016](../docs/adr/016-sessao-no-servidor-do-site.md)). Substitui o item 5 do fluxo.
+- O refresh token trocado ainda vale por 30 segundos, para duas abas juntas. Depois, o reuso revoga tudo, como antes.
+- Os limites contam por pessoa quando há sessão, e pelo IP do visitante quando não há.
+- `@Allow(...)` e `@Everyone()` ficam no lugar de `@Roles`. Uma rota sem marcação é recusada, e um teste confere.
+- Sem CORS: o navegador só fala com o site.
+
+O que não está nesta lista continua como descrito abaixo.
+
 ## Fluxo de autenticação
 
 1. `POST /auth/login` `{ email, password, tenantSlug? }` → valida com Argon2id → emite **access token JWT (15 min)** + **refresh token opaco (7 dias, rotativo)**.

@@ -15,7 +15,7 @@ Pré-requisitos: `pnpm install`, `docker compose up -d`, `pnpm db:migrate` e
 ## `create-tenant.ts` — cria tenant + filial Matriz + ADMIN inicial
 
 ```bash
-tsx scripts/create-tenant.ts \
+pnpm exec tsx scripts/create-tenant.ts \
   --name "TecNorte Assistência" --slug tecnorte \
   --address "Av. Bezerra de Menezes, 100" --city Fortaleza --state CE \
   --lat=-3.731862 --lng=-38.526670 \
@@ -40,7 +40,7 @@ alerta que a filial não aparecerá no mapa público.
 ## `create-branch.ts` — adiciona filial a um tenant
 
 ```bash
-tsx scripts/create-branch.ts --tenant tecnorte --name "Filial Aldeota" \
+pnpm exec tsx scripts/create-branch.ts --tenant tecnorte --name "Filial Aldeota" \
   --address "Av. Santos Dumont, 1500" --city Fortaleza --state CE \
   --lat=-3.732700 --lng=-38.496700
 ```
@@ -53,7 +53,7 @@ Idempotente por (tenant, nome da filial). Sem coordenadas, alerta sobre o mapa.
 ## `create-user.ts` — cria usuário (role + filial opcional)
 
 ```bash
-tsx scripts/create-user.ts --tenant tecnorte --name "Carlos Lima" \
+pnpm exec tsx scripts/create-user.ts --tenant tecnorte --name "Carlos Lima" \
   --email carlos@tecnorte.dev --role TECHNICIAN --branch "Matriz Fortaleza"
 ```
 
@@ -64,7 +64,7 @@ Idempotente por (tenant, e-mail).
 ## `rotate-map-token.ts` — revoga o link público do mapa
 
 ```bash
-tsx scripts/rotate-map-token.ts --tenant tecnorte --yes
+pnpm exec tsx scripts/rotate-map-token.ts --tenant tecnorte --yes
 ```
 
 Gera um novo `publicMapToken`; o link `/m/{token}` antigo deixa de funcionar
@@ -73,29 +73,31 @@ imediatamente. Sem `--yes`, pede confirmação.
 ## `seed-demo.ts` — dados de demonstração (`pnpm db:seed`)
 
 ```bash
-pnpm db:seed
+pnpm db:seed          # mostra logins e links
+pnpm db:seed --json   # o mesmo, para programas
 ```
 
-Cria os dois tenants de demonstração (idempotente):
+Pode repetir: o que já existe fica como está, e os links dos orçamentos em aberto voltam a valer por 7 dias. As outras empresas não são tocadas.
 
-| Tenant | Filiais | Usuários |
+| Empresa | Filiais | Pessoas |
 |---|---|---|
-| TecNorte Assistência (`tecnorte`) | Matriz Fortaleza, Filial Aldeota (com lat/lng reais) | admin@tecnorte.dev (ADMIN, todas), tecnico@tecnorte.dev (TECHNICIAN, Matriz), atendente@tecnorte.dev (ATTENDANT, Aldeota) |
-| Eletrolar Recife (`eletrolar`) | Matriz | admin@eletrolar.dev (ADMIN, todas) |
+| TecNorte Assistência (`tecnorte`) | Matriz Fortaleza e Filial Aldeota | admin@, tecnico@ (Matriz), rafaela@ (técnica, Aldeota) e atendente@ (Aldeota), todos `@tecnorte.dev` |
+| Eletrolar Recife (`eletrolar`) | Matriz | admin@ e tecnico@eletrolar.dev, para mostrar que uma empresa não vê a outra |
 
-Senha padrão de demonstração: `ofix-demo-123`. Os tokens do mapa público são
-impressos ao final. Ordens de serviço e orçamentos de demonstração serão
-adicionados quando o domínio existir (spec 011, Fase 12).
+São 26 ordens em todas as etapas e seis meses de entregas. Senha de todos: `ofix-demo-123`. **Não use em uma base de verdade.**
 
-## `reset-db.ts` — drop + migrate + seed (apenas dev)
+## `reset-db.ts` — apaga e refaz o banco local
 
 ```bash
-tsx scripts/reset-db.ts        # pede confirmação
-tsx scripts/reset-db.ts --yes  # sem confirmação
+pnpm exec tsx scripts/reset-db.ts        # pergunta antes
+pnpm exec tsx scripts/reset-db.ts --yes
 ```
 
-Roda `prisma migrate reset` (apaga TODOS os dados), reaplica as migrations e
-executa o seed de demonstração. **Aborta imediatamente se `NODE_ENV=production`.**
+Só aceita um banco em `localhost` e nunca com `NODE_ENV=production`.
+
+## `build-erd.ts` e `build-assistant-context.ts`
+
+`pnpm db:erd` escreve o diagrama de [database.md](database.md) a partir do schema. `pnpm assistant:context` junta o guia, as regras e os fluxos no arquivo que a Fia lê. Os dois aceitam `--check`, usado pelo CI.
 
 ## Explorando os dados
 

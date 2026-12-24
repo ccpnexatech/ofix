@@ -1,10 +1,11 @@
 {
   "name": "ofix",
+  "version": "2.0.0",
   "private": true,
-  "version": "0.0.0",
   "description": "Multi-tenant service order management for repair shops",
   "author": "Caio César Passos Viana Ponte",
   "license": "MIT",
+  "type": "module",
   "packageManager": "pnpm@9.1.1",
   "engines": {
     "node": ">=22"
@@ -12,27 +13,40 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "lint": "turbo run lint",
+    "format": "biome check --write .",
+    "lint": "biome check .",
     "typecheck": "turbo run typecheck",
+    "architecture": "turbo run architecture",
     "test": "turbo run test",
-    "format": "prettier --write .",
-    "db:migrate": "pnpm --filter @ofix/api db:migrate",
-    "db:studio": "pnpm --filter @ofix/api db:studio",
-    "db:erd": "pnpm --filter @ofix/api db:erd",
-    "db:seed": "tsx scripts/seed-demo.ts",
-    "test:e2e": "playwright test --project=desktop --project=mobile",
+    "test:e2e": "playwright test --project=desktop --project=phone",
     "shots": "playwright test --project=shots",
-    "test:coverage": "turbo run test -- --coverage",
+    "check": "pnpm lint && pnpm typecheck && pnpm architecture && pnpm test && pnpm build",
+    "db:generate": "pnpm --filter @ofix/database generate",
+    "db:migrate": "pnpm --filter @ofix/database migrate",
+    "db:deploy": "pnpm --filter @ofix/database deploy:migrations",
+    "db:studio": "pnpm --filter @ofix/database studio",
+    "db:erd": "tsx scripts/build-erd.ts",
+    "db:erd:check": "tsx scripts/build-erd.ts --check",
+    "db:seed": "tsx scripts/seed-demo.ts",
     "assistant:context": "tsx scripts/build-assistant-context.ts",
     "assistant:context:check": "tsx scripts/build-assistant-context.ts --check"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.12",
     "@playwright/test": "^1.60.0",
-    "@types/pngjs": "^6.0.5",
-    "gifenc": "^1.0.3",
-    "pngjs": "^7.0.0",
-    "prettier": "^3.5.3",
-    "tsx": "^4.20.3",
-    "turbo": "^2.5.4"
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "turbo": "^2.11.17",
+    "typescript": "~6.0.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "fast-uri@3": "^3.1.7",
+      "source-map-js@1": "^1.2.2",
+      "effect@3": "^3.22.1",
+      "cross-spawn@7": "^7.1.1",
+      "mysql2@3": "^3.25.0"
+    }
   }
 }

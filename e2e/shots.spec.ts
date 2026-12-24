@@ -1,45 +1,78 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs'
+import { devices, type Page, test } from '@playwright/test'
+import { ADMIN, apiAs, openOrder, signIn } from './helpers'
 
-import { test, type Page } from '@playwright/test';
+/** `pnpm shots` draws the pictures of docs/user-guide.md. Start from a new seed: `tsx scripts/reset-db.ts`. */
+const OUT = 'docs/assets/guide'
+const SETTLE_MS = 900
 
-import { ADMIN, completeAllTours, fabricateOrder, loginUI } from './helpers';
-
-// `pnpm shots` (spec 008): captures the named screenshot pack consumed by the
-// user guide (spec 012). Main screens in BOTH themes.
-
-const OUT = 'docs/assets/screens';
-
-async function setTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
-  await page.context().addCookies([
-    { name: 'ofix-theme', value: theme, domain: 'localhost', path: '/' },
-  ]);
+async function shoot(page: Page, name: string, path?: string): Promise<void> {
+  if (path) await page.goto(path)
+  await page.waitForTimeout(SETTLE_MS)
+  await page.screenshot({ path: `${OUT}/${name}.png` })
 }
 
-async function capture(page: Page, route: string, name: string, theme: 'light' | 'dark') {
-  await setTheme(page, theme);
-  await page.goto(route);
-  await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(1_200); // charts/map settle
-  mkdirSync(`${OUT}/${name}`, { recursive: true });
-  await page.screenshot({ path: `${OUT}/${name}/${theme}.png`, fullPage: false });
+const firstOrder = async (status: string) => {
+  const api = await apiAs(ADMIN)
+  const { data } = await api.get<{ data: { id: string }[] }>(`orders?status=${status}&perPage=1`)
+  return `/orders/${data[0]?.id}`
 }
 
-test('captura o pacote de screenshots nos 2 temas', async ({ page }) => {
-  test.setTimeout(300_000);
-  await completeAllTours(ADMIN);
-  const order = await fabricateOrder('QUOTE_SENT', { issue: 'Captura para o guia' });
+test.beforeAll(() => mkdirSync(OUT, { recursive: true }))
 
-  await loginUI(page, ADMIN);
-  for (const theme of ['light', 'dark'] as const) {
-    await capture(page, '/dashboard', 'dashboard', theme);
-    await capture(page, '/orders', 'lista-os', theme);
-    await capture(page, `/orders/${order.id}`, 'detalhe-os', theme);
-    await capture(page, '/orders/new', 'wizard', theme);
-    await capture(page, '/customers', 'clientes', theme);
-    await capture(page, '/branches/map', 'mapa-filiais', theme);
-    await capture(page, '/settings/users', 'usuarios', theme);
-  }
+test.describe('on the computer', () => {
+  test.use({ viewport: { width: 1280, height: 860 } })
 
-  // Public pages (light only is enough — they follow the visitor's system).
-  await capture(page, `/q/${order.publicToken ?? ''}`, 'orcamento-publico', 'light');
-});
+  test('draws the screens of the team', async ({ page }) => {
+    test.setTimeout(180_000)
+    await shoot(page, 'entrar', '/login')
+    await signIn(page, ADMIN)
+    await shoot(page, 'painel')
+    await page.getByRole('button', { name: 'Mostrar o passo a passo desta tela' }).click()
+    await shoot(page, 'passo-a-passo')
+    await page.keyboard.press('Escape')
+    await shoot(page, 'ordens', '/orders')
+    await shoot(page, 'nova-os', '/orders/new')
+    await shoot(page, 'os-diagnostico', await firstOrder('IN_DIAGNOSIS'))
+    await page.goto(await firstOrder('REJECTED'))
+    await page.getByRole('button', { name: 'Fazer nova versão' }).click()
+    await page.getByRole('button', { name: 'Enviar ao cliente' }).scrollIntoViewIfNeeded()
+    await shoot(page, 'orcamento')
+    await shoot(page, 'os-link', await firstOrder('QUOTE_SENT'))
+    await shoot(page, 'os-entregue', await firstOrder('DELIVERED'))
+    await page.goto('/customers')
+    await page.getByRole('link', { name: 'Antônio Ferreira' }).click()
+    await page.waitForURL('**/customers/*')
+    await shoot(page, 'cliente')
+    await page.goto('/settings/users')
+    await page.getByRole('button', { name: 'Nova pessoa' }).click()
+    await shoot(page, 'equipe')
+    await page.goto('/dashboard')
+    await page.getByRole('button', { name: 'Fia', exact: true }).click()
+    await page.getByRole('button', { name: 'Quais ordens estão atrasadas?' }).click()
+    await page.waitForTimeout(1500)
+    await shoot(page, 'fia')
+    await page.keyboard.press('Escape')
+    await page.locator('[popovertarget=preferences]').click()
+    await page.getByRole('button', { name: 'Escura' }).click()
+    await page.waitForTimeout(500)
+    await shoot(page, 'preferencias')
+  })
+})
+
+test.describe('on the phone', () => {
+  const { viewport, userAgent, isMobile, hasTouch } = devices['iPhone 13']
+  test.use({ viewport, userAgent, isMobile, hasTouch, deviceScaleFactor: 2 })
+
+  test('draws what the customer and the technician see', async ({ page }) => {
+    const order = await openOrder('QUOTE_SENT')
+    await shoot(page, 'cel-orcamento', `/q/${order.quotes[0]?.publicToken}`)
+    await page.getByRole('button', { name: 'Aprovar' }).click()
+    await page.getByRole('button', { name: 'Sim, pode consertar' }).click()
+    await page.getByRole('heading', { name: 'Aprovado, obrigado' }).waitFor()
+    await shoot(page, 'cel-aprovado')
+    await signIn(page, 'tecnico@tecnorte.dev')
+    await shoot(page, 'cel-painel')
+    await shoot(page, 'cel-ordens', '/orders')
+  })
+})

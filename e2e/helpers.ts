@@ -1,166 +1,115 @@
-import { mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { type APIRequestContext, expect, type Page, request } from '@playwright/test'
 
-import { expect, request, type APIRequestContext, type Page } from '@playwright/test';
+/** The seed creates these people (scripts/seed/data.ts). */
+export const PASSWORD = 'ofix-demo-123'
+export const ADMIN = 'admin@tecnorte.dev'
+export const TECHNICIAN = 'tecnico@tecnorte.dev'
+export const ATTENDANT = 'atendente@tecnorte.dev'
 
-export const API_HOST = 'http://localhost:3001';
-
-/** baseURL with a path gets dropped by URL joining; prefix explicitly. */
-export function api(path: string): string {
-  return `/api/v1${path}`;
-}
-export const DEMO_PASSWORD = 'ofix-demo-123';
-export const ADMIN = 'admin@tecnorte.dev';
-export const TECHNICIAN = 'tecnico@tecnorte.dev';
-export const ATTENDANT = 'atendente@tecnorte.dev';
-
-export const ALL_TOUR_IDS = [
+const API = 'http://localhost:3001/api/v1/'
+const TOURS = [
   'dashboard',
   'orders-list',
   'order-detail',
   'order-new',
   'customers',
+  'customer-detail',
   'branches-map',
   'settings-users',
-];
+]
 
-/** Direct API session for fabricating prerequisites (fast, not under test). */
-export async function apiSession(email: string): Promise<{
-  ctx: APIRequestContext;
-  token: string;
-}> {
-  const ctx = await request.newContext({ baseURL: API_HOST });
-  const response = await ctx.post(api('/auth/login'), {
-    data: { email, password: DEMO_PASSWORD },
-  });
-  expect(response.ok()).toBeTruthy();
-  const body = (await response.json()) as { accessToken: string };
-  return { ctx, token: body.accessToken };
+export interface Api {
+  get<Data>(path: string): Promise<Data>
+  post<Data>(path: string, data?: object): Promise<Data>
+  patch<Data>(path: string, data: object): Promise<Data>
+  /** The status of a call that should be refused. */
+  refused(path: string, data: object): Promise<number>
 }
 
-async function authed(
-  ctx: APIRequestContext,
-  token: string,
-  method: 'get' | 'post' | 'patch',
-  path: string,
-  data?: unknown,
-): Promise<unknown> {
-  const response = await ctx[method](api(path), {
-    headers: { Authorization: `Bearer ${token}` },
-    ...(data === undefined ? {} : { data }),
-  });
-  expect(response.ok(), `${method.toUpperCase()} ${path}: ${response.status()}`).toBeTruthy();
-  return response.json().catch(() => undefined);
+/** Talks to the API as a person, to prepare what the test does not look at. */
+export async function apiAs(email: string): Promise<Api> {
+  const guest = await request.newContext({ baseURL: API })
+  const login = await guest.post('auth/login', { data: { email, password: PASSWORD } })
+  expect(login.ok()).toBe(true)
+  const { accessToken }: { accessToken: string } = await login.json()
+  const person = await request.newContext({
+    baseURL: API,
+    extraHTTPHeaders: { authorization: `Bearer ${accessToken}` },
+  })
+  return callsOf(person)
 }
 
-/** Marks every tour as done so popovers never interfere with the flows. */
-export async function completeAllTours(email: string): Promise<void> {
-  const { ctx, token } = await apiSession(email);
-  for (const tourId of ALL_TOUR_IDS) {
-    await authed(ctx, token, 'patch', '/users/me/tours', { tourId });
+function callsOf(person: APIRequestContext): Api {
+  async function call<Data>(method: string, path: string, data?: object): Promise<Data> {
+    const response = await person.fetch(path, { method, ...(data ? { data } : {}) })
+    expect(response.ok(), `${method} ${path}: ${response.status()}`).toBe(true)
+    return response.json()
   }
-  await ctx.dispose();
+  return {
+    get: (path) => call('GET', path),
+    post: (path, data = {}) => call('POST', path, data),
+    patch: (path, data) => call('PATCH', path, data),
+    refused: async (path, data) => (await person.post(path, { data })).status(),
+  }
 }
 
-/** Logs into the web app through the real login form. */
-export async function loginUI(page: Page, email: string): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: 'Entrar' }).click();
-  await page.waitForURL('**/dashboard');
+/** Without the guided tour in the way. The tour has its own test. */
+export async function signIn(page: Page, email: string): Promise<void> {
+  const api = await apiAs(email)
+  for (const tourId of TOURS) await api.patch('users/me/tours', { tourId })
+  await page.goto('/login')
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Senha').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await page.waitForURL('**/dashboard')
 }
 
-export interface FabricatedOrder {
-  id: string;
-  code: string;
-  publicToken?: string;
+interface Named {
+  id: string
+  name: string
+}
+interface Order {
+  id: string
+  code: string
+  quotes: { publicToken: string }[]
 }
 
-/**
- * Fabricates an order in a given stage via the API (prerequisite shortcut;
- * the UI path itself is covered by flow 1).
- */
-export async function fabricateOrder(
-  stage: 'QUOTE_SENT' | 'READY' | 'DELIVERED',
-  options: { issue?: string } = {},
-): Promise<FabricatedOrder> {
-  const { ctx, token } = await apiSession(ADMIN);
-  const branches = (await authed(ctx, token, 'get', '/branches')) as {
-    id: string;
-    name: string;
-  }[];
-  const matriz = branches.find((b) => b.name.includes('Matriz'));
-  expect(matriz).toBeDefined();
-
-  const customer = (await authed(ctx, token, 'post', '/customers', {
-    name: `Cliente E2E ${Date.now()}`,
-    phone: '(85) 90000-0000',
-  })) as { id: string };
-  const equipment = (await authed(ctx, token, 'post', `/customers/${customer.id}/equipments`, {
-    type: 'Notebook',
-    brand: 'Dell',
-    model: 'Vostro',
-  })) as { id: string };
-  const order = (await authed(ctx, token, 'post', '/orders', {
-    branchId: (matriz as { id: string }).id,
-    customerId: customer.id,
-    equipmentId: equipment.id,
-    reportedIssue: options.issue ?? 'Equipamento reiniciando sozinho',
-  })) as { id: string; code: string };
-
-  const users = (await authed(ctx, token, 'get', '/users?perPage=100')) as {
-    data: { id: string; role: string; email: string }[];
-  };
-  const technician = users.data.find((u) => u.email === TECHNICIAN);
-  await authed(ctx, token, 'post', `/orders/${order.id}/assign`, {
-    technicianId: (technician as { id: string }).id,
-  });
-  await authed(ctx, token, 'post', `/orders/${order.id}/transitions`, {
-    action: 'START_DIAGNOSIS',
-  });
-  await authed(ctx, token, 'patch', `/orders/${order.id}`, {
-    technicalDiagnosis: 'Fonte instável; substituição completa recomendada.',
-  });
-  const quote = (await authed(ctx, token, 'post', `/orders/${order.id}/quotes`)) as {
-    id: string;
-  };
-  await authed(ctx, token, 'patch', `/quotes/${quote.id}`, {
+/** An order of the main branch, taken to the step the test needs by the same rules of everyone. */
+export async function openOrder(until: 'QUOTE_SENT' | 'APPROVED' | 'RECEIVED'): Promise<Order> {
+  const api = await apiAs(ADMIN)
+  const branches = await api.get<Named[]>('branches')
+  const branchId = branches.find(({ name }) => name === 'Matriz Fortaleza')?.id
+  const team = await api.get<{ data: (Named & { email: string })[] }>('users?perPage=100')
+  const technicianId = team.data.find(({ email }) => email === TECHNICIAN)?.id
+  const customer = await api.post<Named>('customers', {
+    name: `Cliente ${Date.now()}`,
+    phone: '(85) 98800-0000',
+  })
+  const equipment = await api.post<Named>(`customers/${customer.id}/equipments`, {
+    ...{ type: 'Notebook', brand: 'Dell', model: 'Inspiron 15' },
+  })
+  const order = await api.post<Order>('orders', {
+    ...{ branchId, customerId: customer.id, equipmentId: equipment.id },
+    reportedIssue: 'Não liga depois de uma queda de energia',
+  })
+  const path = `orders/${order.id}`
+  await api.post(`${path}/assign`, { technicianId })
+  if (until === 'RECEIVED') return order
+  await api.post(`${path}/transitions`, { action: 'START_DIAGNOSIS' })
+  await api.patch(path, {
+    technicalDiagnosis: 'A fonte queimou no pico de energia. A troca resolve.',
+  })
+  const quote = await api.post<Named>(`${path}/quotes`)
+  await api.patch(`quotes/${quote.id}`, {
     items: [
-      { kind: 'PART', description: 'Fonte nova', quantity: 1, unitPriceCents: 25000 },
-      { kind: 'LABOR', description: 'Substituição', quantity: 1, unitPriceCents: 10000 },
+      { kind: 'PART', description: 'Fonte 65W', quantity: 1, unitPriceCents: 18_000 },
+      { kind: 'LABOR', description: 'Troca da fonte', quantity: 1, unitPriceCents: 12_000 },
     ],
-  });
-  await authed(ctx, token, 'post', `/quotes/${quote.id}/send`);
-
-  let publicToken: string | undefined;
-  const detail = (await authed(ctx, token, 'get', `/orders/${order.id}`)) as {
-    quotes: { publicToken: string }[];
-  };
-  publicToken = detail.quotes[0]?.publicToken;
-
-  if (stage !== 'QUOTE_SENT') {
-    await authed(ctx, token, 'post', `/orders/${order.id}/transitions`, {
-      action: 'APPROVE_QUOTE',
-    });
-    await authed(ctx, token, 'post', `/orders/${order.id}/transitions`, {
-      action: 'START_REPAIR',
-    });
-    await authed(ctx, token, 'post', `/orders/${order.id}/transitions`, {
-      action: 'MARK_READY',
-    });
-  }
-  if (stage === 'DELIVERED') {
-    await authed(ctx, token, 'post', `/orders/${order.id}/transitions`, { action: 'DELIVER' });
-  }
-
-  await ctx.dispose();
-  return { id: order.id, code: order.code, publicToken };
+  })
+  await api.post(`quotes/${quote.id}/send`)
+  if (until === 'APPROVED') await api.post(`${path}/transitions`, { action: 'APPROVE_QUOTE' })
+  return api.get(path)
 }
 
-/** Named screenshot for the user guide (spec 008/012). */
-export async function shot(page: Page, flow: string, step: string): Promise<void> {
-  const path = join('docs', 'assets', 'screens', flow, `${step}.png`);
-  mkdirSync(dirname(path), { recursive: true });
-  await page.screenshot({ path, fullPage: false });
-}
+/** The next step is the title of the colored block: the one thing the person has to read. */
+export const nextStep = (page: Page) => page.locator('#next-step')

@@ -1,18 +1,18 @@
-import { z } from 'zod';
+import { z } from 'zod'
 
-import { OrderStatus, Priority } from '../enums';
-import { OrderAction } from '../order-state-machine';
-import { paginationQuerySchema } from './pagination';
+import { OrderStatus, Priority } from '../enums.js'
+import { OrderAction } from '../order-state-machine.js'
+import { paginationQuerySchema } from './pagination.js'
 
 export const createOrderBodySchema = z.object({
   branchId: z.uuid(),
   customerId: z.uuid(),
   equipmentId: z.uuid(),
-  reportedIssue: z.string().trim().min(5, 'Descreva o defeito relatado (mínimo 5 caracteres)'),
+  reportedIssue: z.string().trim().min(5, 'issue'),
   priority: z.enum(Priority).default(Priority.NORMAL),
   promisedAt: z.coerce.date().optional(),
-});
-export type CreateOrderBody = z.infer<typeof createOrderBodySchema>;
+})
+export type CreateOrderBody = z.infer<typeof createOrderBodySchema>
 
 /** Editable fields; which ones apply in each status is enforced by the service. */
 export const updateOrderBodySchema = z
@@ -23,23 +23,30 @@ export const updateOrderBodySchema = z
     promisedAt: z.coerce.date().nullable(),
   })
   .partial()
-  .refine((body) => Object.keys(body).length > 0, 'Nenhum campo para atualizar');
-export type UpdateOrderBody = z.infer<typeof updateOrderBodySchema>;
+  .refine((body) => Object.keys(body).length > 0, 'nothing')
+export type UpdateOrderBody = z.infer<typeof updateOrderBodySchema>
 
 export const listOrdersQuerySchema = paginationQuerySchema.extend({
-  status: z.enum(OrderStatus).optional(),
+  /** One or more, separated by commas: RECEIVED,IN_DIAGNOSIS */
+  status: z
+    .string()
+    .transform((value) => value.split(','))
+    .pipe(z.array(z.enum(OrderStatus)))
+    .optional(),
+  /** Only open orders whose promised date has passed. */
+  overdue: z.stringbool().optional(),
   branchId: z.uuid().optional(),
   technicianId: z.uuid().optional(),
   priority: z.enum(Priority).optional(),
   /** Searches order code, customer name and equipment brand/model (spec 005). */
   search: z.string().trim().min(1).optional(),
-});
-export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
+})
+export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>
 
 export const assignTechnicianBodySchema = z.object({
   technicianId: z.uuid(),
-});
-export type AssignTechnicianBody = z.infer<typeof assignTechnicianBodySchema>;
+})
+export type AssignTechnicianBody = z.infer<typeof assignTechnicianBodySchema>
 
 /**
  * Single transition endpoint (ADR-006). Payload contents per action (reason
@@ -53,5 +60,11 @@ export const transitionBodySchema = z.object({
       reason: z.string().trim().optional(),
     })
     .optional(),
-});
-export type TransitionBody = z.infer<typeof transitionBodySchema>;
+})
+export type TransitionBody = z.infer<typeof transitionBodySchema>
+
+/** POST /orders/:id/warranty-reopen: what brought the device back, when the customer says it. */
+export const reopenWarrantyBodySchema = z
+  .object({ reportedIssue: z.string().trim().min(5, 'issue').optional() })
+  .prefault({})
+export type ReopenWarrantyBody = z.output<typeof reopenWarrantyBodySchema>

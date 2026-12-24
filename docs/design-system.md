@@ -1,78 +1,77 @@
-# Design system OFIX
+# Design system
 
-Fonte: spec 007. Tudo vive em `apps/web/src/design-system/`; a homologação
-visual é a rota interna **`/design`** (dev-only — 404 em produção), que exibe o
-inventário completo nos dois temas.
+O OFIX usa a base visual do [nexa-skills](https://github.com/ccpnexatech/nexa-skills), a mesma dos outros sistemas do autor, com uma marca própria: **a trilha do aparelho**.
 
-## Filosofia
+## Três palavras
 
-**Oficina moderna**: precisão técnica com calor humano. Âmbar/laranja queimado
-(`brand-500 #F59E0B`) sobre neutros levemente quentes (stone). Denso de
-informação sem poluição. **Status é sempre comunicado por cor + ícone + texto —
-nunca só cor** (daltonismo e impressão em P&B agradecem). Componentes **nunca
-referenciam cor crua**: consomem tokens semânticos que trocam de valor com o
-tema.
-
-## Tokens
-
-Implementados em [`globals.css`](../apps/web/src/app/globals.css) com Tailwind
-v4: escalas estáticas em `@theme` (brand 50–950, fontes, raios, escala
-tipográfica 12/14/16/18/24/30/38) e tokens semânticos como CSS variables em
-`:root` / `[data-theme='dark']`, mapeados para utilities via `@theme inline`
-(`bg-surface`, `text-text-muted`, `bg-status-ready-bg`…).
-
-| Grupo | Tokens |
+| Palavra | Na tela |
 |---|---|
-| Superfícies | `surface`, `surface-raised`, `surface-sunken`, `border`, `border-strong` |
-| Texto | `text`, `text-muted`, `text-faint`, `text-on-brand` |
-| Semânticos | `success/-bg`, `warning/-bg`, `danger/-bg`, `info/-bg` |
-| Status da OS | `status-{received,in-diagnosis,quote-sent,approved,rejected,in-repair,ready,delivered,canceled}` + par `-bg` |
-| Geometria | `radius-sm 6px / md 10px / lg 16px`; sombras suaves quentes (nunca preto puro) |
+| **Claro** | Cada tela diz primeiro o que a pessoa precisa saber. O título é a leitura ("4 aparelhos passaram do prazo"), e não o nome da tela |
+| **Calmo** | Uma cor principal, muito espaço, nada pisca. O laranja aparece só onde alguém precisa agir |
+| **Ágil** | O próximo passo é um botão. O que é raro fica em "Mais opções" |
 
-**Contraste AA é testado, não prometido**:
-[`design-tokens.spec.ts`](../apps/web/src/design-system/design-tokens.spec.ts)
-parseia o CSS real e asserta ≥ 4.5:1 em todos os pares texto/superfície e
-status/badge **nos dois temas** (40 asserções). O teste reprovou 6 foregrounds
-do tema claro na primeira rodada e forçou a calibração — exatamente o papel
-dele.
+## Regras que valem em toda tela
 
-## Temas
+1. **Um protagonista.** Um bloco colorido por tela, com uma frase e no máximo um botão laranja.
+2. **A cor nunca fala sozinha.** Bom, ruim e esperando têm ícone e palavra.
+3. **Desfazer antes de perguntar.** O que tem volta mostra "Desfazer". Só o que não tem volta abre uma confirmação.
+4. **O erro fica onde aconteceu**, com o que foi digitado guardado e o cursor no primeiro campo com problema.
+5. **O celular é outro desenho.** O menu desce para perto do dedo, tabelas viram cartões e os alvos têm 44 px ou mais.
+6. **O endereço guarda a tela.** Abas, busca, filtros e filial ficam na URL.
 
-Claro/escuro via `data-theme` no `<html>`: script inline no `<head>` aplica o
-cookie `ofix-theme` (ou `prefers-color-scheme` na primeira visita) **antes do
-paint** — sem flash. O `ThemeToggle` troca o atributo e persiste o cookie por
-1 ano.
+## A trilha
 
-## Tipografia
+Cinco etapas: chegada, diagnóstico, orçamento, reparo e entrega. É a mesma linha em três lugares: pequena na lista, grande na ordem e no link do cliente. Assim a equipe e o cliente falam do mesmo ponto.
 
-Via `next/font` (self-hosted no build, fallbacks com métricas ajustadas → sem
-layout shift): **Inter** para UI (`cv11`, `ss01`, e `tabular-nums` em qualquer
-número via `table`/`[data-numeric]`), **Sora** para display (títulos públicos e
-logo), **JetBrains Mono** para códigos de OS e valores técnicos.
+| Situação | Etapas prontas | Onde está |
+|---|---|---|
+| Recebido | 0 | chegada |
+| Em diagnóstico | 1 | diagnóstico |
+| Esperando o cliente, recusado | 2 | orçamento |
+| Aprovado, em reparo | 3 | reparo |
+| Pronto | 4 | entrega |
+| Entregue | 5 | fim |
 
-## Componentes (ADR-009)
+O modelo está em [`trail.ts`](../apps/web/src/shared/orders/trail.ts) e o desenho em [`trail-line.tsx`](../apps/web/src/shared/orders/trail-line.tsx).
 
-Primitivos complexos (Dialog, DropdownMenu, Popover/Combobox, Toast, Tabs,
-Select) usam **Radix** copiado para o repositório e **re-estilizado 100% pelos
-tokens**; o restante é escrito do zero com **CVA** para variants tipadas:
-Button (4 variants × 3 tamanhos + loading), Badge/StatusBadge/PriorityBadge,
-Card, Table densa (header sticky, tabular-nums), StatCard (valor + delta),
-Skeleton, EmptyState (ilustração SVG própria), Timeline, PageHeader, Sidebar,
-ThemeToggle, Logo SVG (full/ícone), Input/Textarea/DatePicker/FormField e
-Combobox com busca.
+## Cor
 
-Testes de componente dos críticos em
-[`components.spec.tsx`](../apps/web/src/design-system/components.spec.tsx):
-Button (variants, bloqueio em loading, `type=button` default), StatusBadge
-(ícone + texto + token por status, labels únicos), Dialog (abre/fecha) e Table
-(header sticky).
+As cores nascem de **uma** cor principal, pela proporção áurea, em [`palette.js`](../apps/web/src/design/palette.js). O padrão é o índigo. A pessoa troca entre seis, no claro e no escuro.
 
-## Homologação visual — `/design`
+| Nome no código | Uso |
+|---|---|
+| `page`, `surface`, `soft` | fundo, bloco sobre o fundo, área agrupada |
+| `ink`, `muted` | texto principal e secundário |
+| `line`, `edge` | divisão leve e borda de campo |
+| `action`, `quiet` | ação principal e dado em destaque, dado de apoio |
+| `accent` | onde alguém precisa agir |
+| `hero`, `hero-soft` | o bloco do protagonista |
+| `danger` | o que deu errado ou não tem volta |
 
-Tema claro:
+O Tailwind só conhece esses nomes. Uma cor solta não compila ou é pega pelo teste.
 
-![Design system — tema claro](assets/design-light.png)
+## Texto
 
-Tema escuro:
+- Plus Jakarta Sans nos títulos e Inter no resto, servidas pelo próprio site.
+- Frases curtas, com as palavras da assistência: "Voltou com defeito", e não "Reabrir em garantia".
+- Tudo em `src/design/locales`, nos três idiomas. Um teste falha se faltar uma frase ou um espaço a preencher.
+- Dinheiro em centavos inteiros, escrito no formato do idioma. O campo aceita "120,50", "1.200" e "80".
 
-![Design system — tema escuro](assets/design-dark.png)
+## Movimento
+
+Só `transform` e `opacity`, em 120, 180 ou 240 ms. Quem pede menos movimento no aparelho não vê animação.
+
+## Peças
+
+Em [`src/shared/ui`](../apps/web/src/shared/ui): botão, campo, escolha, janela central e lateral, aviso com desfazer, etiqueta de situação, abas, busca, paginação, menu e preferências. Antes de criar outra, veja se duas delas resolvem juntas.
+
+O **passo a passo** está em [`src/shared/tour`](../apps/web/src/shared/tour), e os passos de cada tela em [`src/tours/tours.ts`](../apps/web/src/tours/tours.ts). Para criar um, siga a skill [`guided-tour`](https://github.com/ccpnexatech/nexa-skills/tree/main/skills/guided-tour).
+
+## O que os testes garantem
+
+[`palette.test.ts`](../apps/web/src/palette.test.ts), [`text.test.ts`](../apps/web/src/shared/text/text.test.ts) e [`tours.test.ts`](../apps/web/src/tours/tours.test.ts):
+
+- contraste de 4,5 para texto e de 3 para formas, nas seis cores, no claro e no escuro
+- nenhuma cor, frase ou animação fora das regras
+- as mesmas frases nos três idiomas
+- todo passo do tour tem palavras e aponta para algo que existe

@@ -1,16 +1,10 @@
 {
-  "extends": "@ofix/config/typescript/base.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "module": "commonjs",
-    "moduleResolution": "node",
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
-    "strictPropertyInitialization": false,
-    "outDir": "./dist",
-    "baseUrl": "./",
-    "paths": {
-      "@api/*": ["src/*"]
-    }
+    "exactOptionalPropertyTypes": false,
+    "outDir": "dist",
+    "rootDir": "."
   },
   "include": ["src", "test", "vitest.config.ts"]
 }

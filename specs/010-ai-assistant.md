@@ -1,5 +1,14 @@
 # SPEC 010 — Assistente de IA (Chat + Insights do Dashboard)
 
+## O que vale desde a versão 2 (Fase 13)
+
+- `LocalMind` e `ClaudeMind` ficam atrás da mesma porta, em `apps/api/src/insights`.
+- O navegador fala com `/api/assistant/chat` do site, que acrescenta a sessão.
+- No modo local, a Fia cita só o guia de uso.
+- A leitura dos números é pedida pela pessoa, nunca automática.
+
+O que não está nesta lista continua como descrito abaixo.
+
 > **Revisão (ADR-012, 2026-06-11):** por decisão do Caio, o modo padrão é a
 > **Fia local determinística** (custo zero, sem chamadas externas) — mesma
 > arquitetura, tools e UI desta spec; o caminho Anthropic abaixo permanece
@@ -11,7 +20,7 @@ Balão flutuante (canto inferior direito, todas as telas autenticadas) abre um p
 
 ## Backend (`apps/api/src/modules/assistant`) — Anthropic SDK
 
-- `POST /assistant/chat` `{ messages }` → **streaming SSE** da resposta. Modelo via env (`ASSISTANT_MODEL`, default `claude-sonnet-4-20250514`), chave `ANTHROPIC_API_KEY` somente no servidor — **o front NUNCA toca a chave**.
+- `POST /assistant/chat` `{ messages }` → **streaming SSE** da resposta. Modelo via env (`ASSISTANT_MODEL`, default `claude-opus-5-6`, ver ADR-014), chave `ANTHROPIC_API_KEY` somente no servidor — **o front NUNCA toca a chave**.
 - **Contexto de produto:** build step (`pnpm assistant:context`) concatena `docs/user-guide.md`, `docs/business-rules.md` e `docs/flows.md` em `apps/api/src/modules/assistant/context.generated.md` (commitado; CI falha se desatualizado vs. docs — script de verificação). Esse conteúdo entra no system prompt. ADR-011: docs no prompt direto (tamanho atual permite); RAG anotado no backlog como evolução.
 - **System prompt define:** identidade da Fia, escopo (uso do OFIX e dados do tenant do usuário — payload inclui nome/papel/filial), recusa educada fora do escopo, pt-BR, respostas curtas, instrução de citar a tela onde a ação é feita.
 - **Tools (function calling), todas executadas pelos services existentes — herdam tenant scope e RBAC do usuário logado automaticamente:**

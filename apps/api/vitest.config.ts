@@ -1,17 +1,12 @@
-import swc from 'unplugin-swc';
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
-    environment: 'node',
-    include: ['src/**/*.spec.ts'],
-    // Migrates the disposable test database (port 5433) before any test runs.
-    globalSetup: ['test/global-setup.ts'],
-    // Integration suites share one test database; run files serially.
+    include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'],
+    globalSetup: ['test/support/global-setup.ts'],
+    // Every file uses the same database, so they take turns.
     fileParallelism: false,
+    testTimeout: 20_000,
+    hookTimeout: 30_000,
   },
-  plugins: [
-    // Vitest's esbuild does not emit decorator metadata, which Nest DI relies on; SWC does.
-    swc.vite({ module: { type: 'es6' } }),
-  ],
-});
+})

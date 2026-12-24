@@ -30,33 +30,43 @@ Sistema multi-tenant de gestão de ordens de serviço para assistências técnic
 ## Comandos do monorepo
 
 ```bash
-pnpm dev              # api + web em paralelo (turbo)
-pnpm typecheck        # tsc em todos os pacotes
-pnpm lint             # eslint
-pnpm test             # vitest (api + web)
-pnpm test:e2e         # playwright
-pnpm db:migrate       # prisma migrate dev
-pnpm db:studio        # prisma studio
-pnpm db:seed          # seed demo
-tsx scripts/<nome>.ts # scripts operacionais (tenant, filial, usuário)
-docker compose up -d  # postgres local
+pnpm dev               # api + web em paralelo
+pnpm check             # lint, typecheck, camadas, testes e build
+pnpm format            # biome, corrige o que dá
+pnpm test:e2e          # playwright, desktop e celular
+pnpm shots             # refaz as imagens do guia
+pnpm db:migrate        # prisma migrate dev
+pnpm db:seed           # dados demo
+pnpm db:erd            # diagrama de docs/database.md (o CI confere)
+pnpm assistant:context # o que a Fia lê (o CI confere)
+pnpm exec tsx scripts/<nome>.ts
+docker compose up -d   # postgres 5432 (uso) e 5433 (teste)
 ```
 
-## Stack (versões mais recentes estáveis)
+## Stack
 
-pnpm workspaces + Turborepo 2 · NestJS 11 · Prisma 6 + PostgreSQL 16 · Next.js 15 (App Router) + React 19 · Tailwind CSS v4 · Zod 4 em `packages/shared` (fonte única de schemas) · TanStack Query v5 · React Hook Form · Radix Primitives · react-leaflet (mapa, OpenStreetMap) · Vitest 3 + Supertest + Testing Library · Playwright · Anthropic SDK (assistente IA). Node 22 LTS.
+pnpm workspaces + Turborepo 2 · NestJS 12 · Prisma 7 + PostgreSQL 16 · Next.js 16 (App Router, Server Actions) + React 19 · Tailwind CSS 4 · Zod 4 · react-leaflet · Vitest 5 + Supertest + Testing Library · Playwright · Biome · dependency-cruiser · Anthropic SDK (assistente). Node 22 LTS.
 
-## Estrutura
+## Estrutura (ADR-015)
 
 ```
-apps/api        NestJS (controller → service → repository)
-apps/web        Next.js App Router
-packages/shared tipos, schemas Zod, constantes de domínio, máquina de estados
-packages/config eslint/ts/prettier compartilhados
-scripts/        scripts operacionais EXPOSTOS e documentados (tsx)
-specs/          especificações (governam tudo)
-docs/           ADRs, API, fluxos, banco (ER), design system, guia do usuário
+apps/api/src/<modulo>/domain          casos de uso, regras e portas. Sem Nest e sem Prisma
+apps/api/src/<modulo>/infrastructure  HTTP, repositórios e serviços externos
+apps/web/src/app                      rotas: carregam dados e compõem
+apps/web/src/features/<nome>          model, api, actions, components
+apps/web/src/shared                   sessão, HTTP, interface, tour
+apps/web/src/design                   cópia da base do nexa-skills: cores, ícones, idiomas
+packages/shared                       contratos Zod, máquina de estados, erros nos 3 idiomas
+packages/database                     schema, migrations e cliente
+scripts/ specs/ docs/ e2e/
 ```
+
+## Tela nova ou alterada
+
+- Um protagonista por tela e um botão laranja no máximo (`docs/design-system.md`).
+- Frase só em `src/design/locales`, nos três idiomas. Cor só pelos nomes do Tailwind.
+- Tela nova tem passo a passo em `src/tours/tours.ts`.
+- Mudou um texto que o guia cita? Atualize `docs/user-guide.md`, `pnpm shots` e `pnpm assistant:context`.
 
 ## Postura esperada
 

@@ -38,7 +38,7 @@ uma transição: cria uma OS filha vinculada e a original permanece DELIVERED.
 ## Regras de transição e domínio
 
 - **RN-01 — Transição fora do mapa → 422.** Ex.: `DELIVER` numa OS
-  `IN_DIAGNOSIS` responde `422 { details: { code: "RN-01" } }`. O teste cobre o
+  `IN_DIAGNOSIS` responde `422 { "error": { "code": "TRANSITION_NOT_ALLOWED", "rule": "RN-01" } }`. O teste cobre o
   produto cartesiano completo status × ação (72 combinações).
 - **RN-02 — Diagnóstico exige técnico.** `START_DIAGNOSIS` sem
   `assignedTechnicianId` → 422 RN-02. Atribua antes com `POST /orders/:id/assign`.
@@ -53,7 +53,7 @@ uma transição: cria uma OS filha vinculada e a original permanece DELIVERED.
   como EXPIRED: avaliação lazy ao acessar (link público, criação de nova versão,
   transições) + varredura no boot e diária às 03h, com evento `QUOTE_EXPIRED`
   (actor SYSTEM). A OS permanece QUOTE_SENT e uma versão N+1 pode ser criada e
-  enviada. Link expirado na rota pública → 410 Gone com mensagem amigável.
+  enviada. A versão N+1 começa com os itens da anterior, para ajustar em vez de refazer. Link expirado na rota pública → 410 Gone com mensagem amigável.
 - **RN-06 — Entrega.** `DELIVER` grava `deliveredAt = now` e
   `warrantyUntil = deliveredAt + 90 dias`. Ex.: entregue em 10/06 → garantia
   até 08/09.
@@ -62,7 +62,7 @@ uma transição: cria uma OS filha vinculada e a original permanece DELIVERED.
   mesma filial/cliente/equipamento, prioridade mínima HIGH (URGENT é
   preservada), status RECEIVED. Mão de obra dos mesmos serviços não é
   recobrável — a quote da OS de garantia nasce com os itens LABOR da quote
-  aprovada original zerados e prefixados com "Garantia — " (referência).
+  aprovada original zerados e prefixados com "Garantia: " (referência).
 - **RN-08 — Cancelamento.** Exige motivo ≥ 10 caracteres, é terminal e proibido
   a partir de DELIVERED (que só sai via garantia).
 - **RN-09 — Auditoria transacional.** Toda transição grava `OrderEvent` na
@@ -90,10 +90,7 @@ uma transição: cria uma OS filha vinculada e a original permanece DELIVERED.
 
 ## Matriz de permissões
 
-Aplicada em dois níveis: `@Roles()` na rota e regras por ação no service de
-transições (técnico só opera OS atribuídas a si). Testada de forma tabular
-(`test.each`, 31 linhas) em
-[`permissions-matrix.integration.spec.ts`](../apps/api/src/modules/orders/permissions-matrix.integration.spec.ts).
+Aplicada em dois níveis: `@Allow()` na rota e regras por ação no caso de uso (técnico só opera OS atribuídas a si). Testada linha a linha em [`permissions-matrix.spec.ts`](../apps/api/test/permissions-matrix.spec.ts).
 
 | Ação | ADMIN | TECHNICIAN | ATTENDANT |
 |---|---|---|---|
@@ -113,9 +110,15 @@ somente `technicalDiagnosis` de OS atribuídas a si. Por estado: defeito
 relatado e diagnóstico congelam após `QUOTE_SENT` (são a base do que o cliente
 aprovou); prioridade e prazo seguem editáveis até estado terminal.
 
-## Definições do dashboard (Fase 7, documentadas desde já)
+## Definições do painel
 
 - **Receita** = soma das quotes APPROVED de OS DELIVERED no período (pela
   `deliveredAt`).
 - **Tempo médio de reparo** = média de `deliveredAt - createdAt`.
 - **OS atrasada** = `promisedAt < now` e status não-terminal.
+- **Taxa de aprovação** = aprovados dividido por respondidos no período. Sem respostas, não há taxa.
+- O painel do site compara os **últimos 30 dias** com os 30 anteriores. O mês da comparação entre filiais e do gráfico segue o fuso `SHOP_TIMEZONE`.
+
+## Mudanças ao mesmo tempo
+
+A mudança de status só grava se a OS ainda estiver na etapa que foi lida. Em dois cliques juntos, um vale e o outro recebe `ORDER_CHANGED` (409), com a tela já atualizada.

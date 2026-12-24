@@ -1,27 +1,27 @@
-import { z } from 'zod';
+import { z } from 'zod'
 
-import { ItemKind, QuoteStatus } from '../enums';
+import { ItemKind, QuoteStatus } from '../enums.js'
 
 export const quoteItemInputSchema = z.object({
   kind: z.enum(ItemKind),
-  description: z.string().trim().min(2, 'Descrição muito curta'),
-  quantity: z.number().int().min(1, 'Quantidade mínima é 1'),
+  description: z.string().trim().min(2, 'description'),
+  quantity: z.number().int().min(1, 'quantity'),
   // >= 0: warranty labor items are legitimately zero (RN-07). Total > 0 is
   // enforced at SEND_QUOTE (RN-03).
-  unitPriceCents: z.number().int().min(0, 'Preço não pode ser negativo'),
-});
+  unitPriceCents: z.number().int().min(0, 'price'),
+})
 // The inferred type matches QuoteItemInput from quote-totals.ts (canonical).
 
 /** PATCH /quotes/:id — batch replace of the items while DRAFT (spec 005). */
 export const updateQuoteItemsBodySchema = z.object({
-  items: z.array(quoteItemInputSchema).max(50, 'Máximo de 50 itens'),
-});
-export type UpdateQuoteItemsBody = z.infer<typeof updateQuoteItemsBodySchema>;
+  items: z.array(quoteItemInputSchema).max(50, 'tooManyItems'),
+})
+export type UpdateQuoteItemsBody = z.infer<typeof updateQuoteItemsBodySchema>
 
 export const publicRejectBodySchema = z.object({
-  reason: z.string().trim().min(5, 'Informe o motivo da recusa (mínimo 5 caracteres)'),
-});
-export type PublicRejectBody = z.infer<typeof publicRejectBodySchema>;
+  reason: z.string().trim().min(5, 'reason'),
+})
+export type PublicRejectBody = z.infer<typeof publicRejectBodySchema>
 
 /** GET /public/quotes/:token — only what the customer needs to decide (ADR-005). */
 export const publicQuoteResponseSchema = z.object({
@@ -38,6 +38,7 @@ export const publicQuoteResponseSchema = z.object({
     code: z.string(),
     equipment: z.string(),
     reportedIssue: z.string(),
+    diagnosis: z.string().nullable(),
   }),
   quote: z.object({
     version: z.number().int(),
@@ -56,5 +57,5 @@ export const publicQuoteResponseSchema = z.object({
     decidedAt: z.iso.datetime().nullable(),
     rejectionReason: z.string().nullable(),
   }),
-});
-export type PublicQuoteResponse = z.infer<typeof publicQuoteResponseSchema>;
+})
+export type PublicQuoteResponse = z.infer<typeof publicQuoteResponseSchema>

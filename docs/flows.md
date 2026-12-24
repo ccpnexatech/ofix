@@ -42,9 +42,9 @@ sequenceDiagram
 
     T->>API: POST /quotes/{id}/send (SEND_QUOTE)
     API->>API: quote -> SENT, token novo, validade 7 dias (RN-03)
-    T->>C: envia o link por WhatsApp/SMS
+    T->>C: abre o WhatsApp com a mensagem pronta e envia
     C->>W: abre /q/{token} (sem login)
-    W->>API: GET /public/quotes/{token}
+    W->>API: GET /public/quotes/{token} (pelo servidor do site)
     API-->>W: empresa, OS resumida, itens, total, validade
     C->>W: toca em "Aprovar orçamento"
     W->>API: POST /public/quotes/{token}/approve
@@ -63,4 +63,43 @@ flowchart TD
     C -->|prazo vencido| E[422 com a data limite\nabre-se OS normal, cobrável]
     D --> F[Orçamento da filha nasce com a\nmão de obra original ZERADA\npeças podem ser cobradas]
     B -->|90 dias se passam| G[Garantia encerra\nOS original permanece DELIVERED]
+```
+
+## Sessão no servidor do site (ADR-016)
+
+```mermaid
+sequenceDiagram
+    actor P as Pessoa
+    participant N as Site (Next.js)
+    participant API as API OFIX
+
+    P->>N: e-mail e senha
+    N->>API: POST /auth/login
+    API-->>N: accessToken e refreshToken
+    N-->>P: dois cookies httpOnly, sem token na página
+    P->>N: abre uma tela
+    alt token perto de vencer
+        N->>API: POST /auth/refresh (proxy.ts)
+        API-->>N: par novo, o antigo vale por mais 30 s
+    end
+    N->>API: lê os dados com Bearer
+    N-->>P: página pronta
+```
+
+## Como a tela decide o próximo passo
+
+A função [`guide`](../apps/web/src/features/orders/model/next-step.ts) usa a mesma máquina de estados da API. Ela devolve um passo, de quem é a vez e, se houver, a ação do botão.
+
+```mermaid
+flowchart LR
+    A[Recebida] --> B{Tem técnico?}
+    B -- não --> C[Escolher técnico]
+    B -- sim --> D[Começar diagnóstico]
+    D --> E{Diagnóstico escrito?}
+    E -- não --> F[Escrever]
+    E -- sim --> G[Montar e enviar orçamento]
+    G --> H{Resposta}
+    H -- sim --> I[Reparo, pronto, entrega]
+    H -- não ou venceu --> J[Nova versão]
+    J --> G
 ```

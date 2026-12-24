@@ -1,180 +1,53 @@
-'use client';
+import { APP_NAME, type Role } from '@ofix/shared'
+import type { Text } from '@/design/text'
+import { FiaButton } from '@/features/fia/components/fia-button'
+import { signOut } from '@/features/session/actions'
+import { AccountCard } from '@/features/session/components/account-card'
+import { readSession } from '@/shared/session/read'
+import { readText } from '@/shared/text/server'
+import { rememberTour } from '@/shared/tour/actions'
+import { GuidedTour } from '@/shared/tour/guided-tour'
+import { PreferencesMenu } from '@/shared/ui/preferences'
+import { type Page, Topbar } from '@/shared/ui/topbar'
+import { toursOf } from '@/tours/tours'
 
-import { Role } from '@ofix/shared';
-import { Bell, ClipboardList, LayoutDashboard, LogOut, MapPin, Search, Settings, Users } from 'lucide-react';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { Suspense, useEffect, type ReactNode } from 'react';
-
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  Input,
-  Sidebar,
-  SidebarItem,
-  Skeleton,
-  ThemeToggle,
-  ToastProvider,
-} from '../../design-system';
-import { BranchSelector } from '../../features/dashboard/branch-selector';
-import { FiaPanel } from '../../features/assistant/fia-panel';
-import { TourLauncher } from '../../features/tour/tour-launcher';
-import { TourProvider } from '../../features/tour/tour-provider';
-import { AuthProvider, useAuth } from '../../lib/auth';
-import { QueryProvider } from '../../lib/query';
-
-function AppChrome({ children }: { children: ReactNode }) {
-  const { user, status, logout } = useAuth();
-  const router = useRouter();
-  const pathname = usePathname();
-
-  useEffect(() => {
-    if (status === 'unauthenticated') {
-      router.replace('/login');
-    }
-  }, [status, router]);
-
-  if (status !== 'authenticated' || !user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-surface">
-        <div className="flex w-72 flex-col gap-3">
-          <Skeleton className="h-8 w-32" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-2/3" />
-        </div>
-      </div>
-    );
-  }
-
-  const initials = user.name
-    .split(' ')
-    .slice(0, 2)
-    .map((part) => part[0] ?? '')
-    .join('')
-    .toUpperCase();
-
-  return (
-    <div className="flex min-h-screen bg-surface">
-      <Sidebar className="sticky top-0 h-screen shrink-0 max-lg:hidden">
-        <SidebarItem
-          icon={<LayoutDashboard />}
-          label="Dashboard"
-          href="/dashboard"
-          linkComponent={Link}
-          active={pathname.startsWith('/dashboard')}
-        />
-        <SidebarItem
-          icon={<ClipboardList />}
-          label="Ordens de serviço"
-          href="/orders"
-          linkComponent={Link}
-          active={pathname.startsWith('/orders')}
-        />
-        <SidebarItem
-          icon={<Users />}
-          label="Clientes"
-          href="/customers"
-          linkComponent={Link}
-          active={pathname.startsWith('/customers')}
-        />
-        <SidebarItem
-          icon={<MapPin />}
-          label="Filiais"
-          href="/branches/map"
-          linkComponent={Link}
-          active={pathname.startsWith('/branches')}
-        />
-        {user.role === Role.ADMIN && (
-          <SidebarItem
-            icon={<Settings />}
-            label="Usuários"
-            href="/settings/users"
-            linkComponent={Link}
-            active={pathname.startsWith('/settings')}
-          />
-        )}
-      </Sidebar>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-surface-raised px-4 py-2.5">
-          <form
-            className="relative max-w-md flex-1"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const value = new FormData(event.currentTarget).get('q');
-              if (typeof value === 'string' && value.trim() !== '') {
-                router.push(`/orders?search=${encodeURIComponent(value.trim())}`);
-              }
-            }}
-          >
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-faint"
-            />
-            <Input
-              name="q"
-              type="search"
-              placeholder="Buscar OS, cliente ou equipamento…"
-              aria-label="Busca global"
-              className="pl-9"
-              data-tour="global-search"
-            />
-          </form>
-          <div className="ml-auto flex items-center gap-2">
-            <Suspense fallback={null}>
-              <BranchSelector />
-            </Suspense>
-            <ThemeToggle data-tour="theme-toggle" />
-            <Button variant="ghost" size="sm" aria-label="Notificações" disabled>
-              <Bell className="h-4 w-4" />
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label="Menu do usuário"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-500 text-xs font-semibold text-text-on-brand"
-              >
-                {initials}
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuLabel>
-                  {user.name}
-                  <span className="block font-normal text-text-faint">{user.email}</span>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={() => {
-                    void logout();
-                  }}
-                >
-                  <LogOut aria-hidden className="h-4 w-4" /> Sair
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </header>
-        <main className="flex-1 p-4 lg:p-6">{children}</main>
-        <TourLauncher />
-        <FiaPanel />
-      </div>
-    </div>
-  );
+function pagesOf(role: Role, { t }: Text): Page[] {
+  return [
+    { href: '/dashboard', label: t('nav.dashboard'), icon: 'panel' },
+    { href: '/orders', label: t('nav.orders'), icon: 'wrench' },
+    { href: '/customers', label: t('nav.customers'), icon: 'users' },
+    { href: '/branches/map', label: t('nav.branches'), icon: 'pin' },
+    ...(role === 'ADMIN'
+      ? [{ href: '/settings/users', label: t('nav.team'), icon: 'team' } as const]
+      : []),
+  ]
 }
 
-export default function AppLayout({ children }: { children: ReactNode }) {
+export default async function AppLayout({ children }: LayoutProps<'/'>) {
+  const [session, text] = await Promise.all([readSession(), readText()])
+  const { user } = session
+
   return (
-    <QueryProvider>
-      <AuthProvider>
-        <ToastProvider>
-          <TourProvider>
-            <AppChrome>{children}</AppChrome>
-          </TourProvider>
-        </ToastProvider>
-      </AuthProvider>
-    </QueryProvider>
-  );
+    <>
+      <Topbar name={APP_NAME} label={text.t('nav.main')} pages={pagesOf(user.role, text)}>
+        <div className="ml-auto flex items-center gap-1">
+          <FiaButton />
+          <GuidedTour
+            tours={toursOf(user.role, text)}
+            seen={session.completedTours}
+            onSeen={rememberTour}
+          />
+          <PreferencesMenu>
+            <AccountCard session={session} text={text} signOut={signOut} />
+          </PreferencesMenu>
+        </div>
+      </Topbar>
+      <main
+        id="content"
+        className="mx-auto w-full max-w-7xl px-5 pt-6 pb-28 lg:px-10 lg:pt-10 lg:pb-12"
+      >
+        {children}
+      </main>
+    </>
+  )
 }

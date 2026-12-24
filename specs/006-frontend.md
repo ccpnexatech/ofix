@@ -1,5 +1,21 @@
 # SPEC 006 — Frontend (Rotas, Telas e Estados)
 
+## O que vale desde a versão 2 (Fase 13)
+
+Os endereços são os mesmos. O desenho mudou:
+
+- **Navegação:** no alto no computador e embaixo no celular. Sem barra lateral, sino e busca global. A busca fica nas listas.
+- **`/dashboard`:** começa pelo que está atrasado. Quatro números comparados com os 30 dias anteriores, faturamento por mês, ordens por etapa e comparação de filiais. Saem o ticket médio, a rosca e a tabela.
+- **`/orders`:** abas por quem precisa agir (Na bancada, Com o cliente, Prontas, Encerradas, Todas), com busca e filtros no endereço.
+- **`/orders/[id]`:** a trilha e **um** próximo passo, com um botão. As ações raras ficam em "Mais opções".
+- **`/orders/new`:** quatro perguntas: quem, qual aparelho, o que acontece e para quando.
+- **`/q/[token]`:** a trilha, o que foi encontrado, o preço e dois botões fixos. A confirmação é uma tela própria.
+- **Enviar o link:** abre o WhatsApp com a mensagem pronta, ou copia.
+- **Desfazer** no lugar de confirmar, quando a ação tem volta.
+- **Quatro estados** em toda tela continuam obrigatórios. Formulários usam os mesmos schemas da API.
+
+O que não está nesta lista continua como descrito abaixo.
+
 ## Mapa de rotas (App Router)
 
 ```
