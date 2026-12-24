@@ -1,6 +1,6 @@
 # Casos de teste
 
-Os casos seguem **quem usa e em que situação**. Execução de 24/12/2026, na versão 2 (PR #24).
+Os casos seguem **quem usa e em que situação**. Execução de 24/12/2026, na versão 2, publicada no mesmo dia (PR #24 e #25).
 
 | Resultado | Quer dizer |
 |---|---|
@@ -119,7 +119,7 @@ A01 encontrou dois defeitos, já corrigidos: contraste das etapas futuras da tri
 | P06 | Comandos novos de build e início do Render | Compila, migra e responde | 🔎 no GitHub Actions |
 | P07 | O site compila na Vercel | Página de entrada abre | 🔎 na prévia |
 | P08 | Voltar para a versão 1 depois de migrar | A versão 1 funciona no banco novo | 🔎 seis fluxos da versão 1. Um deles, o da entrega, falhou na primeira tentativa por não achar um texto em 10 segundos e passou na segunda |
-| P09 | Variáveis novas existem no Render e na Vercel | `WEB_PROXY_SECRET`, `API_URL` e `SITE_URL` | ⏳ ainda faltam |
+| P09 | Variáveis novas existem no Render e na Vercel | `WEB_PROXY_SECRET`, `API_URL` e `SITE_URL` | ⚠️ `API_URL` e `SITE_URL` criadas. Falta `WEB_PROXY_SECRET`: até lá, o limite de senha conta todos os visitantes juntos |
 
 ## Depois de publicar
 
@@ -127,15 +127,15 @@ Faça na ordem. Se D01 a D04 falharem, volte para a versão anterior ([setup](se
 
 | CT | Conferir | Esperado | Resultado |
 |---|---|---|---|
-| D01 | `/api/v1/health` da API | `status: ok` | ⏳ |
-| D02 | Banco | Duas migrações aplicadas e as mesmas contagens de antes | ⏳ |
-| D03 | `/login` do site, e entrar com um usuário | Abre o painel | ⏳ |
-| D04 | `/dashboard` sem sessão | Vai para o login | ⏳ |
-| D05 | Link do mapa que já existia | Abre, com o desenho do mapa | ⏳ |
-| D06 | Link de orçamento | Abre depois de `pnpm db:seed`. O atual já venceu | ⏳ |
-| D07 | Seis senhas erradas | Aviso na sexta, só para aquele visitante | ⏳ |
+| D01 | `/api/v1/health` da API | `status: ok` | 🔎 24/12/2026 |
+| D02 | Banco | Duas migrações aplicadas e as mesmas contagens de antes | 🔎 duas migrações e as seis contagens iguais |
+| D03 | `/login` do site, e entrar com um usuário | Abre o painel | ⏳ a página abre. Falta entrar com um usuário |
+| D04 | `/dashboard` sem sessão | Vai para o login | 🔎 |
+| D05 | Link do mapa que já existia | Abre, com o desenho do mapa | ✅ `public-map`. O OpenStreetMap recusava o desenho do mapa, e isso foi corrigido no PR #25 |
+| D06 | Link de orçamento | Abre depois de `pnpm db:seed`. O atual já venceu | 🔎 os dois links da demonstração valem até 31/12/2026 |
+| D07 | Seis senhas erradas | Aviso na sexta, só para aquele visitante | ⏳ depende de `WEB_PROXY_SECRET` |
 | D08 | Deixar 20 minutos parado e abrir de novo | Demora, mas continua conectado | ⏳ |
-| D09 | Erros no Render e na Vercel, na primeira hora e no dia seguinte | Nenhum novo | ⏳ |
+| D09 | Erros no Render e na Vercel, na primeira hora e no dia seguinte | Nenhum novo | ⏳ nenhum na primeira hora. Falta o dia seguinte |
 | D10 | Celular de verdade, Android e iPhone | Menu, passo a passo e WhatsApp | ⏳ |
 
 ## O que não foi testado
