@@ -1,11 +1,11 @@
-import { parseArgs } from 'node:util';
+import { parseArgs } from 'node:util'
 
-import { Role } from '@prisma/client';
-import argon2 from 'argon2';
+import { Role } from '@ofix/database'
+import argon2 from 'argon2'
 
-import { askOptional, askRequired, closePrompts, fail, generatePassword } from './lib/cli';
-import { createDb } from './lib/db';
-import { validCoordinate, validEmail, validSlug, validState } from './lib/validate';
+import { askOptional, askRequired, closePrompts, fail, generatePassword } from './lib/cli'
+import { createDb } from './lib/db'
+import { validCoordinate, validEmail, validSlug, validState } from './lib/validate'
 
 const USAGE = `create-tenant — cria tenant + filial Matriz + usuário ADMIN inicial
 
@@ -34,7 +34,7 @@ Exemplo:
     --lat=-3.731862 --lng=-38.526670 \\
     --admin-name "Ana Souza" --admin-email ana@tecnorte.dev
 
-Idempotência: se o slug já existir, nada é alterado e o tenant é apenas exibido.`;
+Idempotência: se o slug já existir, nada é alterado e o tenant é apenas exibido.`
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
@@ -54,41 +54,41 @@ async function main(): Promise<void> {
       'admin-password': { type: 'string' },
       help: { type: 'boolean', default: false },
     },
-  });
+  })
   if (values.help) {
-    console.log(USAGE);
-    return;
+    console.log(USAGE)
+    return
   }
 
-  const db = createDb();
+  const db = createDb()
   try {
-    const name = await askRequired('Nome da empresa', values.name);
-    const slug = validSlug(await askRequired('Slug (URLs, ex.: tecnorte)', values.slug));
+    const name = await askRequired('Nome da empresa', values.name)
+    const slug = validSlug(await askRequired('Slug (URLs, ex.: tecnorte)', values.slug))
 
-    const existing = await db.tenant.findUnique({ where: { slug } });
+    const existing = await db.tenant.findUnique({ where: { slug } })
     if (existing) {
-      console.log(`\nTenant "${slug}" já existe (id ${existing.id}). Nada foi alterado.`);
-      console.log(`Token do mapa público: ${existing.publicMapToken}`);
-      return;
+      console.log(`\nTenant "${slug}" já existe (id ${existing.id}). Nada foi alterado.`)
+      console.log(`Token do mapa público: ${existing.publicMapToken}`)
+      return
     }
 
-    const document = await askOptional('CNPJ', values.document);
-    const branchName = values['branch-name'] ?? 'Matriz';
-    const address = await askRequired('Endereço da filial', values.address);
-    const city = await askRequired('Cidade', values.city);
-    const state = validState(await askRequired('UF', values.state));
-    const zipCode = await askOptional('CEP', values.zip);
-    const latitude = validCoordinate('latitude', await askOptional('Latitude', values.lat));
-    const longitude = validCoordinate('longitude', await askOptional('Longitude', values.lng));
-    const adminName = await askRequired('Nome do ADMIN', values['admin-name']);
-    const adminEmail = validEmail(await askRequired('E-mail do ADMIN', values['admin-email']));
-    const password = values['admin-password'] ?? generatePassword();
+    const document = await askOptional('CNPJ', values.document)
+    const branchName = values['branch-name'] ?? 'Matriz'
+    const address = await askRequired('Endereço da filial', values.address)
+    const city = await askRequired('Cidade', values.city)
+    const state = validState(await askRequired('UF', values.state))
+    const zipCode = await askOptional('CEP', values.zip)
+    const latitude = validCoordinate('latitude', await askOptional('Latitude', values.lat))
+    const longitude = validCoordinate('longitude', await askOptional('Longitude', values.lng))
+    const adminName = await askRequired('Nome do ADMIN', values['admin-name'])
+    const adminEmail = validEmail(await askRequired('E-mail do ADMIN', values['admin-email']))
+    const password = values['admin-password'] ?? generatePassword()
 
     if (latitude === undefined || longitude === undefined) {
-      console.log('\nAviso: sem latitude/longitude a filial NÃO aparecerá no mapa público.');
+      console.log('\nAviso: sem latitude/longitude a filial NÃO aparecerá no mapa público.')
     }
 
-    const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+    const passwordHash = await argon2.hash(password, { type: argon2.argon2id })
     const tenant = await db.tenant.create({
       data: {
         name,
@@ -101,20 +101,20 @@ async function main(): Promise<void> {
           create: { name: adminName, email: adminEmail, passwordHash, role: Role.ADMIN },
         },
       },
-    });
+    })
 
-    console.log('\nTenant criado com sucesso!');
-    console.log(`  Tenant:  ${tenant.name} (slug ${tenant.slug}, id ${tenant.id})`);
-    console.log(`  Filial:  ${branchName} — ${city}/${state}`);
-    console.log(`  ADMIN:   ${adminEmail}`);
-    console.log(`  Senha:   ${password}  (troque após o primeiro login)`);
-    console.log(`  Mapa:    /m/${tenant.publicMapToken}`);
+    console.log('\nTenant criado com sucesso!')
+    console.log(`  Tenant:  ${tenant.name} (slug ${tenant.slug}, id ${tenant.id})`)
+    console.log(`  Filial:  ${branchName} — ${city}/${state}`)
+    console.log(`  ADMIN:   ${adminEmail}`)
+    console.log(`  Senha:   ${password}  (troque após o primeiro login)`)
+    console.log(`  Mapa:    /m/${tenant.publicMapToken}`)
   } finally {
-    closePrompts();
-    await db.$disconnect();
+    closePrompts()
+    await db.$disconnect()
   }
 }
 
 main().catch((error: unknown) => {
-  fail(error instanceof Error ? error.message : String(error));
-});
+  fail(error instanceof Error ? error.message : String(error))
+})

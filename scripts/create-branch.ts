@@ -1,8 +1,8 @@
-import { parseArgs } from 'node:util';
+import { parseArgs } from 'node:util'
 
-import { askOptional, askRequired, closePrompts, fail } from './lib/cli';
-import { createDb } from './lib/db';
-import { validCoordinate, validState } from './lib/validate';
+import { askOptional, askRequired, closePrompts, fail } from './lib/cli'
+import { createDb } from './lib/db'
+import { validCoordinate, validState } from './lib/validate'
 
 const USAGE = `create-branch — adiciona uma filial a um tenant existente
 
@@ -27,7 +27,7 @@ Exemplo:
     --address "Av. Santos Dumont, 1500" --city Fortaleza --state CE \\
     --lat=-3.732700 --lng=-38.496700
 
-Idempotência: se a filial (tenant + nome) já existir, nada é alterado.`;
+Idempotência: se a filial (tenant + nome) já existir, nada é alterado.`
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
@@ -43,39 +43,39 @@ async function main(): Promise<void> {
       lng: { type: 'string' },
       help: { type: 'boolean', default: false },
     },
-  });
+  })
   if (values.help) {
-    console.log(USAGE);
-    return;
+    console.log(USAGE)
+    return
   }
 
-  const db = createDb();
+  const db = createDb()
   try {
-    const slug = await askRequired('Slug do tenant', values.tenant);
-    const tenant = await db.tenant.findUnique({ where: { slug } });
+    const slug = await askRequired('Slug do tenant', values.tenant)
+    const tenant = await db.tenant.findUnique({ where: { slug } })
     if (!tenant) {
-      fail(`tenant "${slug}" não encontrado. Crie com: tsx scripts/create-tenant.ts`);
+      fail(`tenant "${slug}" não encontrado. Crie com: tsx scripts/create-tenant.ts`)
     }
 
-    const name = await askRequired('Nome da filial', values.name);
+    const name = await askRequired('Nome da filial', values.name)
     const existing = await db.branch.findUnique({
       where: { tenantId_name: { tenantId: tenant.id, name } },
-    });
+    })
     if (existing) {
-      console.log(`\nFilial "${name}" já existe no tenant "${slug}". Nada foi alterado.`);
-      return;
+      console.log(`\nFilial "${name}" já existe no tenant "${slug}". Nada foi alterado.`)
+      return
     }
 
-    const phone = await askOptional('Telefone', values.phone);
-    const address = await askRequired('Endereço', values.address);
-    const city = await askRequired('Cidade', values.city);
-    const state = validState(await askRequired('UF', values.state));
-    const zipCode = await askOptional('CEP', values.zip);
-    const latitude = validCoordinate('latitude', await askOptional('Latitude', values.lat));
-    const longitude = validCoordinate('longitude', await askOptional('Longitude', values.lng));
+    const phone = await askOptional('Telefone', values.phone)
+    const address = await askRequired('Endereço', values.address)
+    const city = await askRequired('Cidade', values.city)
+    const state = validState(await askRequired('UF', values.state))
+    const zipCode = await askOptional('CEP', values.zip)
+    const latitude = validCoordinate('latitude', await askOptional('Latitude', values.lat))
+    const longitude = validCoordinate('longitude', await askOptional('Longitude', values.lng))
 
     if (latitude === undefined || longitude === undefined) {
-      console.log('\nAviso: sem latitude/longitude a filial NÃO aparecerá no mapa público.');
+      console.log('\nAviso: sem latitude/longitude a filial NÃO aparecerá no mapa público.')
     }
 
     const branch = await db.branch.create({
@@ -90,17 +90,17 @@ async function main(): Promise<void> {
         latitude,
         longitude,
       },
-    });
+    })
 
-    console.log('\nFilial criada com sucesso!');
-    console.log(`  Tenant: ${tenant.name} (${slug})`);
-    console.log(`  Filial: ${branch.name} — ${city}/${state} (id ${branch.id})`);
+    console.log('\nFilial criada com sucesso!')
+    console.log(`  Tenant: ${tenant.name} (${slug})`)
+    console.log(`  Filial: ${branch.name} — ${city}/${state} (id ${branch.id})`)
   } finally {
-    closePrompts();
-    await db.$disconnect();
+    closePrompts()
+    await db.$disconnect()
   }
 }
 
 main().catch((error: unknown) => {
-  fail(error instanceof Error ? error.message : String(error));
-});
+  fail(error instanceof Error ? error.message : String(error))
+})
