@@ -50,7 +50,8 @@ jobs:
 
   e2e:
     name: Flows on the computer and on the phone
-    runs-on: ubuntu-latest
+    # The browser of this Playwright does not support the newest Ubuntu yet.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
       postgres:
